@@ -1,0 +1,6 @@
+{
+    "name": "Game.Tests.PlayMode",
+    "rootNamespace": "Game.Tests.PlayMode",
+    "references": ["Game.Runtime", "Unity.InputSystem"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

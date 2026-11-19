@@ -1,0 +1,1454 @@
+﻿using System.Collections;
+using System.Linq;
+using Game.Combat;
+using Game.Enemies;
+using Game.Items;
+using Game.Player;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Game.Tests.PlayMode
+{
+    public class LuffyMovementTests
+    {
+        private const string ScenePath = "Assets/_Game/Scenes/PrototypeMovement.unity";
+        private Keyboard keyboard;
+        private LuffyMotor motor;
+        private Rigidbody2D body;
+        private BoxCollider2D bodyCollider;
+        private Animator animator;
+        private SpriteRenderer sprite;
+        private bool previousRunInBackground;
+        private InputSettings.BackgroundBehavior previousBackgroundBehavior;
+        private InputSettings.EditorInputBehaviorInPlayMode previousEditorInputBehavior;
+
+        [UnitySetUp]
+        public IEnumerator LoadPrototype()
+        {
+            previousRunInBackground = Application.runInBackground;
+            previousBackgroundBehavior = InputSystem.settings.backgroundBehavior;
+            previousEditorInputBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
+            Application.runInBackground = true;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            yield return SceneManager.LoadSceneAsync(ScenePath);
+            keyboard = InputSystem.AddDevice<Keyboard>();
+            motor = Object.FindAnyObjectByType<LuffyMotor>();
+            Assert.That(motor, Is.Not.Null);
+            body = motor.GetComponent<Rigidbody2D>();
+            bodyCollider = motor.GetComponent<BoxCollider2D>();
+            animator = motor.GetComponent<Animator>();
+            sprite = motor.GetComponentInChildren<SpriteRenderer>();
+            yield return Until(() => motor.IsGrounded, "Luffy did not reach the prototype floor.");
+        }
+
+        [UnityTearDown]
+        public IEnumerator ReleaseKeyboard()
+        {
+            if (keyboard != null)
+                InputSystem.RemoveDevice(keyboard);
+            InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInputBehavior;
+            InputSystem.settings.backgroundBehavior = previousBackgroundBehavior;
+            Application.runInBackground = previousRunInBackground;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WalksInBothDirectionsAndFlipsSprite()
+        {
+            float start = body.position.x;
+            Press(Key.D);
+            yield return Until(() => body.position.x > start + 0.15f && !sprite.flipX,
+                "D did not move Luffy right.");
+            float right = body.position.x;
+            Press(Key.LeftArrow);
+            yield return Until(() => body.position.x < right - 0.15f && sprite.flipX,
+                "Left Arrow did not move Luffy left and flip the sprite.");
+            Press(Key.A);
+            yield return Until(() => body.linearVelocityX < -0.1f, "A did not move Luffy left.");
+            Press(Key.RightArrow);
+            yield return Until(() => body.linearVelocityX > 0.1f && !sprite.flipX,
+                "Right Arrow did not move Luffy right and reset the flip.");
+        }
+
+        [UnityTest]
+        public IEnumerator JumpsOnceAndLandsWithoutJumpingAgainWhileHeld()
+        {
+            float floorHeight = body.position.y;
+            Press(Key.Space);
+            yield return Until(() => !motor.IsGrounded && body.linearVelocityY > 0.1f
+                && body.position.y > floorHeight + 0.1f, "Space did not jump from the floor.");
+
+            Press();
+            yield return Until(() => body.linearVelocityY < -0.5f, "Luffy did not start descending.");
+            Press(Key.Space);
+            for (int i = 0; i < 4; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.That(body.linearVelocityY, Is.LessThanOrEqualTo(0f), "Luffy jumped again in the air.");
+            }
+
+            yield return Until(() => motor.IsGrounded, "Luffy did not land.");
+            Assert.That(body.position.y, Is.EqualTo(floorHeight).Within(0.08f));
+            for (int i = 0; i < 4; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.That(motor.IsGrounded, Is.True, "Holding Space caused a jump on landing.");
+
+            Press();
+            yield return null;
+            Press(Key.Space);
+            yield return Until(() => body.linearVelocityY > 0.1f, "A new press after landing did not jump.");
+        }
+
+        [UnityTest]
+        public IEnumerator PlaysIdleWalkAndIdleWithTheExistingSprites()
+        {
+            yield return Until(() => IsPlaying("Idle") && sprite.sprite.name.StartsWith("Luffy_Idle_"),
+                "The default Idle state did not play.");
+            Press(Key.D);
+            yield return Until(() => IsPlaying("Walk") && sprite.sprite.name.StartsWith("Luffy_Walk_"),
+                "Moving did not play Walk with a walk sprite.");
+            Press();
+            yield return Until(() => IsPlaying("Idle") && sprite.sprite.name.StartsWith("Luffy_Idle_"),
+                "Releasing movement did not return to Idle.");
+        }
+
+        [UnityTest]
+        public IEnumerator CrouchesWithEitherKeyAndPreservesColliderFeet()
+        {
+            Vector2 standingSize = bodyCollider.size;
+            float standingBottom = bodyCollider.offset.y - standingSize.y * 0.5f;
+            foreach (Key key in new[] { Key.S, Key.DownArrow })
+            {
+                Press(key, Key.D, Key.Space);
+                yield return Until(() => motor.IsCrouching && IsPlaying("Crouch") && sprite.sprite.name == "Luffy_Crouch_C3", $"{key} did not crouch.");
+                Assert.That(motor.IsGrounded, Is.True);
+                Assert.That(body.linearVelocityX, Is.EqualTo(0f).Within(0.01f));
+                Assert.That(bodyCollider.size.y, Is.LessThan(standingSize.y));
+                Assert.That(sprite.transform.localScale, Is.EqualTo(Vector3.one));
+                Assert.That(body.linearVelocityY, Is.LessThan(0.03f));
+                Assert.That(VisualFeetY(), Is.EqualTo(bodyCollider.bounds.min.y).Within(0.025f));
+                Assert.That(bodyCollider.offset.y - bodyCollider.size.y * 0.5f,
+                    Is.EqualTo(standingBottom).Within(0.001f));
+
+                yield return new WaitForSeconds(0.45f);
+                Assert.That(sprite.sprite.name, Is.EqualTo("Luffy_Crouch_C3"),
+                    "Holding crouch should keep the final pose without looping.");
+                Press();
+                yield return Until(() => IsPlaying("CrouchRelease") && sprite.sprite.name == "Luffy_Crouch_C4",
+                    "Releasing crouch did not play the recovery pose.");
+                yield return Until(() => !motor.IsCrouching && IsPlaying("Idle"), "Releasing crouch did not stand up.");
+                Assert.That(bodyCollider.size, Is.EqualTo(standingSize));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator VisibleFeetMeetThePlatformWhileStanding()
+        {
+            var floor = GameObject.Find("Prototype Floor");
+            float physicalTop = floor.GetComponent<BoxCollider2D>().bounds.max.y;
+            float visualTop = floor.GetComponent<SpriteRenderer>().bounds.max.y;
+
+            yield return null;
+            Assert.That(visualTop, Is.EqualTo(physicalTop).Within(0.001f));
+            Assert.That(bodyCollider.bounds.min.y, Is.EqualTo(physicalTop).Within(0.025f));
+            Assert.That(VisualFeetY(), Is.EqualTo(physicalTop).Within(0.025f));
+        }
+
+        [UnityTest]
+        public IEnumerator BothLimitsStopOutwardMovementAndAllowReversal()
+        {
+            var bounds = motor.GetComponent<PrototypeMovementBounds>();
+            var limits = bounds.GetHorizontalLimits();
+            foreach (int direction in new[] { -1, 1 })
+            {
+                float limit = direction < 0 ? limits.x : limits.y;
+                body.position = new Vector2(limit - direction * 0.2f, body.position.y);
+                Press(direction < 0 ? Key.A : Key.D);
+                yield return Until(() => Mathf.Abs(body.position.x - limit) < 0.03f,
+                    "Luffy did not reach the prototype limit.");
+                for (int i = 0; i < 8; i++)
+                    yield return new WaitForFixedUpdate();
+                Assert.That(body.position.x, Is.EqualTo(limit).Within(0.03f));
+
+                Press(direction < 0 ? Key.D : Key.A);
+                yield return Until(() => (limit - body.position.x) * direction > 0.15f,
+                    "Reversing at the prototype limit did not move Luffy inward.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FallingBelowThePrototypeRespawnsAndRestoresMovement()
+        {
+            float spawnX = body.position.x;
+            float floorY = body.position.y;
+            body.position = new Vector2(spawnX + 2f, -10f);
+            body.linearVelocity = new Vector2(3f, -20f);
+
+            yield return Until(() => body.position.y > floorY + 0.3f,
+                "Luffy did not respawn above the platform.");
+            Assert.That(body.position.x, Is.EqualTo(spawnX).Within(0.02f));
+            Assert.That(Mathf.Abs(body.linearVelocityY), Is.LessThan(5f));
+            yield return Until(() => motor.IsGrounded, "Luffy did not land after respawning.");
+            Press(Key.D);
+            yield return Until(() => body.position.x > spawnX + 0.15f,
+                "Movement did not resume after respawning.");
+        }
+
+        [UnityTest]
+        public IEnumerator CameraFollowsAcrossTheFirstGapAndStaysInsideWorld()
+        {
+            var camera = Camera.main;
+            camera.aspect = 16f / 9f;
+            float initialX = camera.transform.position.x;
+            float visibleRight = initialX + camera.orthographicSize * camera.aspect;
+
+            body.position = new Vector2(6.9f, body.position.y);
+            yield return Until(() => camera.transform.position.x > initialX + 0.2f,
+                "The camera did not begin following.");
+            Assert.That(camera.transform.position.x, Is.LessThan(body.position.x - 0.1f));
+
+            Press(Key.D, Key.Space);
+            yield return Until(() => motor.IsGrounded && body.position.x > 9.45f,
+                "Luffy did not cross the first gap.");
+            Press();
+            Assert.That(body.position.x, Is.GreaterThan(visibleRight));
+            yield return Until(() => camera.transform.position.x > initialX + 5f,
+                "The camera did not follow into the next visible area.");
+            AssertCameraInsideWorld(camera);
+
+            body.position = new Vector2(35.3f, body.position.y);
+            yield return Until(() => camera.transform.position.x + camera.orthographicSize * camera.aspect > 35.9f,
+                "The camera did not reach the far end.");
+            AssertCameraInsideWorld(camera);
+        }
+
+        [UnityTest]
+        public IEnumerator ClimbsThreePlatformsAndCameraFollowsOnlyEstablishedHeight()
+        {
+            var camera = Camera.main;
+            body.position = new Vector2(11.65f, body.position.y);
+            yield return new WaitForSeconds(1.25f);
+            float floorCameraY = camera.transform.position.y;
+
+            Press(Key.D, Key.Space);
+            yield return Until(() => !motor.IsGrounded && body.linearVelocityY > 1f, "The first jump did not begin.");
+            Assert.That(camera.transform.position.y, Is.EqualTo(floorCameraY).Within(0.08f));
+            yield return Until(() => StandingAbove(-0.35f), "Luffy did not land on the first platform.");
+
+            Press(Key.D);
+            yield return Until(() => body.position.x >= 15.25f, "Luffy did not reach the first platform edge.");
+            Press(Key.D, Key.Space);
+            yield return Until(() => StandingAbove(0.45f), "Luffy did not land on the second platform.");
+
+            Press(Key.D);
+            yield return Until(() => body.position.x >= 18.75f, "Luffy did not reach the second platform edge.");
+            Press(Key.D, Key.Space);
+            yield return Until(() => StandingAbove(1.25f), "Luffy did not land in the upper area.");
+            Press();
+
+            yield return Until(() => camera.transform.position.y > floorCameraY + 1f,
+                "The camera did not follow the elevated route.");
+            AssertCameraInsideWorld(camera);
+
+            Press(Key.A);
+            yield return Until(() => body.position.x < 19.6f && StandingAbove(0.45f),
+                "Luffy could not return to the previous platform.");
+        }
+
+        [UnityTest]
+        public IEnumerator FallingThroughAGapRespawnsPlayerAndCamera()
+        {
+            var camera = Camera.main;
+            float spawnX = body.position.x;
+            body.position = new Vector2(23.5f, body.position.y);
+            yield return Until(() => camera.transform.position.x > 18f, "The camera did not reach the gap.");
+
+            body.position = new Vector2(24.6f, body.position.y);
+            yield return Until(() => Mathf.Abs(body.position.x - spawnX) < 0.05f,
+                "Falling through the floor gap did not trigger a respawn.");
+            Assert.That(camera.WorldToViewportPoint(motor.transform.position).x, Is.InRange(0f, 1f));
+            AssertCameraInsideWorld(camera);
+            yield return Until(() => motor.IsGrounded, "Luffy did not regain support after respawning.");
+        }
+
+        private bool StandingAbove(float surfaceY)
+        {
+            return motor.IsGrounded && Mathf.Abs(bodyCollider.bounds.min.y - surfaceY) < 0.035f;
+        }
+
+        private static void AssertCameraInsideWorld(Camera camera)
+        {
+            var center = camera.transform.position;
+            float halfHeight = camera.orthographicSize;
+            float halfWidth = halfHeight * camera.aspect;
+            Assert.That(center.x - halfWidth, Is.GreaterThanOrEqualTo(-10.01f));
+            Assert.That(center.x + halfWidth, Is.LessThanOrEqualTo(36.01f));
+            Assert.That(center.y - halfHeight, Is.GreaterThanOrEqualTo(-4.81f));
+            Assert.That(center.y + halfHeight, Is.LessThanOrEqualTo(7.21f));
+        }
+
+        [UnityTest]
+        public IEnumerator SameLevelJumpFallsAndReturnsToIdleWithoutImpact()
+        {
+            yield return Until(() => IsPlaying("Idle"), "Idle did not settle.");
+            Press(Key.Space);
+            yield return Until(() => IsPlaying("Jump") && sprite.sprite.name.StartsWith("Luffy_Jump_"),
+                "Ascent did not play Jump.");
+            Assert.That(sprite.transform.localScale, Is.EqualTo(Vector3.one));
+            yield return Until(() => IsPlaying("Fall") && sprite.sprite.name.StartsWith("Luffy_Fall_"),
+                "Descent did not play Fall.");
+            yield return AssertNoImpactFor(0.9f);
+            Assert.That(motor.IsGrounded, Is.True);
+            Assert.That(IsPlaying("Idle"), Is.True);
+            Assert.That(VisualFeetY(), Is.EqualTo(bodyCollider.bounds.min.y).Within(0.03f));
+        }
+
+        [UnityTest]
+        public IEnumerator WalkingOffAnElevatedPlatformFallsThenLandsIntoWalk()
+        {
+            body.position = new Vector2(23.5f, 2.2f);
+            yield return Until(() => StandingAbove(1.25f), "Luffy did not reach the upper platform.");
+            Press(Key.D);
+            yield return Until(() => body.position.x > 24f && IsPlaying("Fall"),
+                "Walking off the platform did not play Fall.");
+            yield return Until(() => StandingAbove(-1.15f) && IsPlaying("Land"),
+                "Landing across the gap did not play Land.");
+            float startX = body.position.x;
+            float impactStart = Time.time;
+            float lowPoseTime = 0f;
+            while (IsPlaying("Land") && Time.time - impactStart < 1f)
+            {
+                if (sprite.sprite.name == "Luffy_Land_L2")
+                {
+                    lowPoseTime += Time.deltaTime;
+                    Assert.That(VisualFeetY(), Is.EqualTo(bodyCollider.bounds.min.y).Within(0.03f));
+                    Assert.That(sprite.transform.localScale, Is.EqualTo(Vector3.one));
+                }
+
+                yield return null;
+            }
+
+            Assert.That(Time.time - impactStart, Is.InRange(0.32f, 0.65f));
+            Assert.That(lowPoseTime, Is.GreaterThanOrEqualTo(0.15f));
+            Assert.That(body.position.x, Is.GreaterThan(startX + 0.8f));
+            yield return Until(() => IsPlaying("Walk") && sprite.sprite.name.StartsWith("Luffy_Walk_"),
+                "Land did not return to Walk with movement held.");
+            yield return AssertNoImpactFor(0.4f);
+        }
+
+        [UnityTest]
+        public IEnumerator JumpFromAnUpperPlatformImpactsOnceAndReturnsToIdle()
+        {
+            body.position = new Vector2(23.3f, 2.2f);
+            yield return Until(() => StandingAbove(1.25f), "Luffy did not reach the upper platform.");
+            Press(Key.D, Key.Space);
+            yield return Until(() => IsPlaying("Jump"), "The upper-platform jump did not play Jump.");
+            yield return Until(() => body.position.x > 26f && !motor.IsGrounded,
+                "Luffy did not move above the lower deck.");
+            Press();
+            yield return Until(() => StandingAbove(-1.15f) && IsPlaying("Land"),
+                "The jump to a lower deck did not trigger an impact.");
+            yield return Until(() => IsPlaying("Idle"), "Impact did not recover to Idle.");
+            yield return AssertNoImpactFor(0.4f);
+        }
+
+        [UnityTest]
+        public IEnumerator RespawnFromAnUpperPlatformDoesNotTriggerImpact()
+        {
+            float spawnX = body.position.x;
+            body.position = new Vector2(23.5f, 2.2f);
+            yield return Until(() => StandingAbove(1.25f), "Luffy did not reach the upper platform.");
+            body.position = new Vector2(24.6f, body.position.y);
+            yield return AssertNoImpactFor(2f);
+            Assert.That(body.position.x, Is.EqualTo(spawnX).Within(0.05f));
+            Assert.That(motor.IsGrounded, Is.True);
+            Assert.That(IsPlaying("Idle"), Is.True);
+        }
+
+        private IEnumerator AssertNoImpactFor(float duration)
+        {
+            float end = Time.time + duration;
+            do
+            {
+                Assert.That(IsPlaying("Land"), Is.False, "Land played without a new high-drop landing.");
+                yield return null;
+            }
+            while (Time.time < end);
+        }
+
+        [UnityTest]
+        public IEnumerator PunchOnlyHitsOnceInTheActiveWindowAndMirrorsLeft()
+        {
+            var hitbox = motor.GetComponent<AttackHitbox>();
+            var target = Object.FindAnyObjectByType<TrainingTarget>();
+            body.position = new Vector2(target.transform.position.x + 0.76f, body.position.y);
+            var duplicate = target.gameObject.AddComponent<BoxCollider2D>();
+            duplicate.isTrigger = true;
+            duplicate.size = new Vector2(0.5f, 1.2f);
+            Press(Key.A);
+            yield return Until(() => motor.FacingDirection < 0, "Luffy did not face left.");
+            Press(Key.J);
+            yield return Until(() => IsPlaying("Luffy_Attack_PunchA"), "J did not play the first punch.");
+            Assert.That(hitbox.IsActive, Is.False);
+            Assert.That(target.HitCount, Is.Zero);
+            yield return Until(() => hitbox.IsActive && target.HitCount == 1, "The left punch missed its target.");
+            Assert.That(sprite.flipX, Is.True);
+            Assert.That(target.LastHit.Push.x, Is.LessThan(0f));
+            yield return Until(() => IsPlaying("CombatIdle"), "The punch did not return to combat locomotion.");
+            Assert.That(hitbox.IsActive, Is.False);
+            Assert.That(target.HitCount, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator QueuedMixedComboEndsWithAKnockdown()
+        {
+            var combat = motor.GetComponent<LuffyCombat>();
+            var target = Object.FindAnyObjectByType<TrainingTarget>();
+            var attacks = new System.Collections.Generic.List<AttackKind>();
+            combat.AttackStarted += (kind, _) => attacks.Add(kind);
+            PlaceTargetAhead(target);
+            Press(Key.J);
+            yield return Until(() => attacks.Count == 1, "Punch did not start.");
+            yield return new WaitForSeconds(0.125f);
+            Press(Key.K);
+            yield return Until(() => attacks.Count == 2, "Buffered K did not start.");
+            Press();
+            yield return new WaitForSeconds(0.22f);
+            Press(Key.K);
+            yield return Until(() => attacks.Count == 3, "The third attack did not start.");
+            Assert.That(attacks, Is.EqualTo(new[] { AttackKind.PunchA, AttackKind.Kick, AttackKind.Sweep }));
+            yield return Until(() => target.LastHit.Reaction == HitReaction.Knockdown,
+                "The sweep did not apply knockdown.");
+        }
+
+        [UnityTest]
+        public IEnumerator PunchesAlternateAndThirdPunchStaggersWithShortPush()
+        {
+            var combat = motor.GetComponent<LuffyCombat>();
+            var attacks = new System.Collections.Generic.List<AttackKind>();
+            var target = Object.FindAnyObjectByType<TrainingTarget>();
+            combat.AttackStarted += (kind, _) => attacks.Add(kind);
+            PlaceTargetAhead(target);
+            for (int count = 1; count <= 3; count++)
+            {
+                Press(Key.J);
+                yield return Until(() => attacks.Count == count, "The punch did not start.");
+                Press();
+                yield return new WaitForSeconds(0.13f);
+            }
+
+            Assert.That(attacks, Is.EqualTo(new[] { AttackKind.PunchA, AttackKind.PunchB, AttackKind.PunchA }));
+            yield return Until(() => target.HitCount == 3, "The punch finisher missed.");
+            Assert.That(target.LastHit.Reaction, Is.EqualTo(HitReaction.Stagger));
+            Assert.That(target.LastHit.Push.x, Is.EqualTo(0.35f));
+        }
+
+        [UnityTest]
+        public IEnumerator AirKickHitsBelowOncePerAirbornePeriod()
+        {
+            var combat = motor.GetComponent<LuffyCombat>();
+            var target = Object.FindAnyObjectByType<TrainingTarget>();
+            var attacks = new System.Collections.Generic.List<AttackKind>();
+            combat.AttackStarted += (kind, _) => attacks.Add(kind);
+            PlaceTargetAhead(target);
+            Press(Key.Space);
+            yield return Until(() => !motor.IsGrounded && body.linearVelocityY > 0f, "Jump did not start.");
+            Press(Key.K);
+            yield return Until(() => IsPlaying("Luffy_Attack_AirKick"), "K did not play AirKick.");
+            yield return Until(() => target.HitCount == 1, "The downward hitbox missed.");
+            Press();
+            yield return Until(() => !combat.IsAttacking, "AirKick did not finish.");
+            Assert.That(motor.IsGrounded, Is.False);
+            Press(Key.K);
+            yield return new WaitForSeconds(0.10f);
+            Assert.That(attacks, Is.EqualTo(new[] { AttackKind.AirKick }));
+            Press();
+            yield return Until(() => motor.IsGrounded, "Luffy did not land.");
+            Press(Key.Space);
+            yield return Until(() => !motor.IsGrounded && body.linearVelocityY > 0f, "The next jump did not start.");
+            Press(Key.K);
+            yield return Until(() => attacks.Count == 2, "Landing did not rearm AirKick.");
+            Assert.That(attacks[1], Is.EqualTo(AttackKind.AirKick));
+        }
+
+        [UnityTest]
+        public IEnumerator PunchPunchKickAppliesTheFrontKickKnockback()
+        {
+            var target = Object.FindAnyObjectByType<TrainingTarget>();
+            PlaceTargetAhead(target);
+
+            yield return PlayThreeAttackInputs(Key.J, Key.J, Key.K);
+            yield return Until(() => target.HitCount == 3, "The front kick finisher missed.");
+            Assert.That(target.LastHit.Reaction, Is.EqualTo(HitReaction.Knockback));
+            Assert.That(target.LastHit.Push.x, Is.EqualTo(1.25f));
+        }
+
+        [UnityTest]
+        public IEnumerator PunchKickPunchAppliesTheExtendedStagger()
+        {
+            var target = Object.FindAnyObjectByType<TrainingTarget>();
+            PlaceTargetAhead(target);
+
+            yield return PlayThreeAttackInputs(Key.J, Key.K, Key.J);
+            yield return Until(() => target.HitCount == 3, "The extended punch finisher missed.");
+            Assert.That(target.LastHit.Reaction, Is.EqualTo(HitReaction.Stagger));
+            Assert.That(target.LastHit.ReactionDuration, Is.EqualTo(0.55f));
+        }
+
+        private IEnumerator PlayThreeAttackInputs(params Key[] keys)
+        {
+            int started = 0;
+            float duration = 0f;
+            motor.GetComponent<LuffyCombat>().AttackStarted += (_, time) =>
+            {
+                started++;
+                duration = time;
+            };
+
+            for (int i = 0; i < keys.Length; i++)
+            {
+                Press(keys[i]);
+                yield return Until(() => started == i + 1, "A buffered combo input did not start.");
+                Press();
+                yield return new WaitForSeconds(duration - 0.07f);
+            }
+        }
+
+        private void PlaceTargetAhead(TrainingTarget target)
+        {
+            body.position = new Vector2(target.transform.position.x - 0.65f, body.position.y);
+        }
+
+        [UnityTest]
+        public IEnumerator CrouchPunchAndKickHoldTheBodyLowUntilRecovery()
+        {
+            var combat = motor.GetComponent<LuffyCombat>();
+            var target = Object.FindAnyObjectByType<TrainingTarget>();
+            PlaceTargetAhead(target);
+            float standingHeight = bodyCollider.size.y;
+            foreach (var (down, attack, state) in new[]
+            {
+                (Key.S, Key.J, "CrouchPunch"),
+                (Key.DownArrow, Key.K, "CrouchKick"),
+            })
+            {
+                int previousHits = target.HitCount;
+                Press(down, attack);
+                yield return Until(() => IsPlaying("Luffy_Attack_" + state), "Low attack did not start.");
+                Assert.That(sprite.sprite.name, Does.StartWith("Luffy_" + state));
+                Press(Key.D, Key.Space);
+                while (combat.IsAttacking)
+                {
+                    Assert.That(motor.IsCrouching, Is.True);
+                    Assert.That(bodyCollider.size.y, Is.EqualTo(standingHeight * 0.6f).Within(0.001f));
+                    Assert.That(body.linearVelocityX, Is.EqualTo(0f).Within(0.01f));
+                    Assert.That(motor.IsGrounded, Is.True);
+                    yield return null;
+                }
+
+                Assert.That(target.HitCount, Is.EqualTo(previousHits + 1));
+                Press();
+                yield return Until(() => !motor.IsCrouching && bodyCollider.size.y == standingHeight,
+                    "The collider did not recover after the attack.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ExtendedAirKickUsesItsFourthFrameAndMissesATargetFarAhead()
+        {
+            var target = Object.FindAnyObjectByType<TrainingTarget>();
+            var hitbox = motor.GetComponent<AttackHitbox>();
+            body.position = new Vector2(target.transform.position.x - 1.2f, body.position.y);
+            Press(Key.Space);
+            yield return Until(() => !motor.IsGrounded, "Jump did not start.");
+            Press(Key.K);
+            yield return Until(() => hitbox.IsActive, "The extended strike did not become active.");
+            var extension = motor.GetComponent<ElasticKickPresentation>();
+            var kick = motor.GetComponent<ElasticAirKick>();
+            yield return Until(() => sprite.sprite.name == "Luffy_AirKickExtended_04" && extension.IsVisible,
+                "The extended foot was not shown.");
+            Assert.That(hitbox.IsActive, Is.True);
+            Assert.That(extension.VisibleToeY, Is.EqualTo(kick.ToeY).Within(0.04f));
+            var torso = sprite.transform.Find("Elastic Kick Torso");
+            Assert.That(torso.lossyScale, Is.EqualTo(Vector3.one));
+            yield return Until(() => !IsPlaying("Luffy_Attack_AirKick"), "AirKick did not finish.");
+            Assert.That(target.HitCount, Is.Zero, "A forward target outside the downward foot was hit.");
+            Assert.That(extension.IsVisible, Is.False);
+            Assert.That(kick.IsExtended, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator HatStaysBehindUntilTwoAndAHalfSecondsAfterTheLastAttack()
+        {
+            var hat = motor.GetComponent<LuffyHat>();
+            yield return StartHatCombat();
+            yield return Until(() => IsPlaying("CombatIdle"), "CombatIdle did not play after the attack.");
+            yield return new WaitForSeconds(1f);
+            Press(Key.J);
+            yield return Until(() => IsPlaying("Luffy_Attack_PunchB"), "The second attack did not start.");
+            Press();
+            yield return Until(() => IsPlaying("CombatIdle"), "CombatIdle did not resume.");
+            float completed = Time.time;
+            yield return new WaitForSeconds(2.3f);
+            Assert.That(hat.Phase, Is.EqualTo(HatPhase.Combat));
+            Assert.That(sprite.sprite.name, Does.StartWith("Luffy_CombatIdle_"));
+            yield return Until(() => IsPlaying("HatPutOn"), "The hat fitting animation did not start.");
+            Assert.That(Time.time - completed, Is.InRange(2.4f, 2.65f));
+            Assert.That(motor.GetComponent<HatSpritePresentation>().IsLayered, Is.False);
+            yield return Until(() => IsPlaying("Idle") && hat.Phase == HatPhase.Exploration,
+                "The hat fitting animation did not return to Idle.");
+        }
+
+        [UnityTest]
+        public IEnumerator WalkingHatFittingKeepsLegsMovingAndCanBeInterrupted()
+        {
+            var hat = motor.GetComponent<LuffyHat>();
+            var layers = motor.GetComponent<HatSpritePresentation>();
+            yield return StartHatCombat();
+            body.position = new Vector2(-6f, body.position.y);
+            Press(Key.D);
+            yield return Until(() => IsPlaying("CombatWalk"), "CombatWalk did not play.");
+            float walkingSpeed = body.linearVelocityX;
+            yield return Until(() => IsPlaying("HatPutOn") && layers.IsLayered,
+                "Walking hat fitting did not compose the moving legs.");
+            float before = body.position.x;
+            yield return new WaitForSeconds(0.12f);
+            Assert.That(body.position.x, Is.GreaterThan(before + 0.25f));
+            Assert.That(walkingSpeed, Is.GreaterThan(3f));
+            Assert.That(body.linearVelocityX, Is.EqualTo(walkingSpeed).Within(0.05f));
+            Press(Key.J);
+            yield return Until(() => IsPlaying("Luffy_Attack_PunchB"), "The new attack did not interrupt HatPutOn.");
+            Assert.That(hat.Phase, Is.EqualTo(HatPhase.Combat));
+            Assert.That(layers.IsLayered, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator WalkingHatFittingCompletesAndReturnsToWalk()
+        {
+            var hat = motor.GetComponent<LuffyHat>();
+            yield return StartHatCombat();
+            body.position = new Vector2(5f, body.position.y);
+            Press(Key.A);
+            yield return Until(() => IsPlaying("HatPutOn"), "Walking hat fitting did not start.");
+            float before = body.position.x;
+            yield return Until(() => IsPlaying("Walk") && hat.Phase == HatPhase.Exploration,
+                "Hat fitting did not return to Walk.");
+            Assert.That(body.position.x, Is.LessThan(before - 1.3f));
+        }
+
+        private IEnumerator StartHatCombat()
+        {
+            var hat = motor.GetComponent<LuffyHat>();
+            Assert.That(hat.Phase, Is.EqualTo(HatPhase.Exploration));
+            Press(Key.J);
+            yield return Until(() => IsPlaying("Luffy_Attack_PunchA"), "Attack did not start directly.");
+            Assert.That(hat.Phase, Is.EqualTo(HatPhase.Combat));
+            Assert.That(sprite.sprite.name, Does.StartWith("Luffy_PunchA_"));
+            Press();
+        }
+
+        [UnityTest]
+        public IEnumerator CombatJumpAndFallKeepUnitScaleAndUseHatBackPoses()
+        {
+            yield return StartHatCombat();
+            yield return Until(() => IsPlaying("CombatIdle"), "Combat stance did not start.");
+            var presentation = motor.GetComponent<HatSpritePresentation>();
+            Press(Key.Space);
+            yield return Until(() => IsPlaying("Jump") && presentation.BackPoseRenderer != null,
+                "Combat jump did not render the hat-back pose.");
+            Assert.That(presentation.BackPoseRenderer.sprite.name, Is.EqualTo("Luffy_CombatWalk_02"));
+            Assert.That(presentation.BackPoseRenderer.transform.lossyScale, Is.EqualTo(Vector3.one));
+            Assert.That(sprite.forceRenderingOff, Is.True);
+
+            yield return Until(() => IsPlaying("Fall") && presentation.BackPoseRenderer != null,
+                "Combat fall did not render the hat-back pose.");
+            Assert.That(presentation.BackPoseRenderer.sprite.name, Is.EqualTo("Luffy_CombatWalk_06"));
+            Assert.That(presentation.BackPoseRenderer.transform.lossyScale, Is.EqualTo(Vector3.one));
+            Assert.That(motor.transform.lossyScale, Is.EqualTo(Vector3.one));
+            Assert.That(motor.GetComponent<LuffyHat>().Phase, Is.EqualTo(HatPhase.Combat));
+        }
+
+        [UnityTest]
+        public IEnumerator ElasticFootStopsAtTheClosestSolidAndRespectsMaximumReach()
+        {
+            var kick = motor.GetComponent<ElasticAirKick>();
+            var hitbox = motor.GetComponent<AttackHitbox>();
+            var definition = new AttackDefinition(0.3f, 0.6f, 0.8f, Vector2.zero,
+                new Vector2(0.44f, 0.36f), 1f, Vector2.zero, HitReaction.Stagger, 0f);
+
+            body.position = new Vector2(14.2f, 1.55f);
+            Physics2D.SyncTransforms();
+            kick.Sample(hitbox, definition, 1, 0.7f);
+            Assert.That(kick.HasSurface, Is.True);
+            Assert.That(kick.ToeY, Is.EqualTo(-0.35f).Within(0.025f));
+            Assert.That(hitbox.ActiveArea.yMin, Is.EqualTo(kick.ToeY).Within(0.001f));
+            float platformReach = kick.Reach;
+
+            body.position = new Vector2(-2f, 0.3f);
+            Physics2D.SyncTransforms();
+            kick.Sample(hitbox, definition, -1, 0.7f);
+            Assert.That(kick.ToeY, Is.EqualTo(-1.15f).Within(0.025f));
+            Assert.That(kick.Reach, Is.LessThan(platformReach));
+            Assert.That(hitbox.ActiveArea.center.x, Is.LessThan(body.position.x));
+
+            body.position = new Vector2(-2f, 4f);
+            Physics2D.SyncTransforms();
+            kick.Sample(hitbox, definition, 1, 0.7f);
+            Assert.That(kick.HasSurface, Is.False);
+            Assert.That(kick.Reach, Is.EqualTo(1.85f).Within(0.001f));
+            kick.Sample(hitbox, definition, 1, 0.85f);
+            Assert.That(kick.IsExtended, Is.False);
+            Assert.That(hitbox.IsActive, Is.False);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator GuardCrouchesBlocksAttacksAndAllowsJumpAfterRelease()
+        {
+            var defense = motor.GetComponent<LuffyDefense>();
+            var combat = motor.GetComponent<LuffyCombat>();
+            float standing = bodyCollider.size.y;
+            Press(Key.LeftShift);
+            yield return Until(() => IsPlaying("GuardStand"), "Shift did not enter standing guard.");
+            Assert.That(defense.IsGuarding, Is.True);
+            Press(Key.LeftShift, Key.S, Key.J);
+            yield return Until(() => IsPlaying("GuardCrouch"), "Crouched guard did not start.");
+            Assert.That(bodyCollider.size.y, Is.EqualTo(standing * 0.6f).Within(0.001f));
+            Assert.That(combat.IsAttacking, Is.False);
+            yield return new WaitForSeconds(0.15f);
+            Assert.That(defense.Stamina, Is.EqualTo(100f));
+
+            Press();
+            yield return Until(() => !defense.IsGuarding && !motor.IsCrouching, "Guard did not release.");
+            Press(Key.J);
+            yield return Until(() => combat.IsAttacking, "An attack could not start after guard.");
+            Press(Key.RightShift);
+            Assert.That(defense.IsGuarding, Is.False);
+            yield return Until(() => IsPlaying("GuardStand"), "Guard did not wait for the attack to end.");
+            Press(Key.RightShift, Key.Space);
+            yield return Until(() => !motor.IsGrounded && IsPlaying("Jump"), "Guard did not yield to the jump.");
+            Assert.That(defense.IsGuarding, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator DefenseReducesFrontalPunchAndSwordButNotRearDamage()
+        {
+            var defense = motor.GetComponent<LuffyDefense>();
+            Press(Key.LeftShift);
+            yield return Until(() => defense.IsGuarding, "Guard did not start.");
+            defense.ReceiveMelee(20f, MeleeKind.Punch, body.position + Vector2.right);
+            Assert.That(defense.LastDamage, Is.EqualTo(3f).Within(0.001f));
+            Assert.That(defense.Stamina, Is.EqualTo(80f));
+            defense.ReceiveMelee(20f, MeleeKind.Sword, body.position + Vector2.right);
+            Assert.That(defense.LastDamage, Is.EqualTo(7f).Within(0.001f));
+            Assert.That(defense.Stamina, Is.EqualTo(55f));
+            defense.ReceiveMelee(20f, MeleeKind.Punch, body.position + Vector2.left);
+            Assert.That(defense.LastDamage, Is.EqualTo(20f));
+            Assert.That(defense.Stamina, Is.EqualTo(55f));
+            Press();
+            yield return new WaitForSeconds(0.75f);
+            Assert.That(defense.Stamina, Is.EqualTo(55f));
+            yield return Until(() => defense.Stamina > 55f, "Resistance did not recover after release.");
+        }
+
+        [UnityTest]
+        public IEnumerator EnemyBulletIgnoresPirateTargetsAndHurtsLuffy()
+        {
+            var defense = motor.GetComponent<LuffyDefense>();
+            var target = Object.FindAnyObjectByType<TrainingTarget>();
+            var projectile = FireFromShooter();
+            Assert.That(projectile.Team, Is.EqualTo(CombatTeam.Pirate));
+            yield return Until(() => defense.Health < 100f, "The enemy bullet did not reach Luffy.");
+            Assert.That(target.HitCount, Is.Zero);
+            Assert.That(defense.LastDamage, Is.EqualTo(15f));
+            Assert.That(projectile == null || projectile.Consumed, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator ReflectionChangesOwnerAndHitsClosestPirateExactlyOnce()
+        {
+            var defense = motor.GetComponent<LuffyDefense>();
+            var target = Object.FindAnyObjectByType<TrainingTarget>();
+            var shooter = Object.FindAnyObjectByType<TrainingPirate>();
+            Press(Key.LeftShift);
+            yield return Until(() => defense.IsGuarding, "Guard did not start.");
+            var projectile = FireFromShooter();
+            yield return Until(() => projectile != null && projectile.Team == CombatTeam.Player,
+                "The projectile did not change teams.");
+            Assert.That(projectile.Owner, Is.SameAs(defense));
+            Assert.That(projectile.SelectedTarget, Is.SameAs(target));
+            Assert.That(defense.Stamina, Is.EqualTo(70f));
+            yield return Until(() => IsPlaying("GuardBulletImpact"), "The bounce animation did not play.");
+            yield return Until(() => target.HitCount == 1, "The reflected bullet missed the nearest pirate.");
+            yield return new WaitForSeconds(0.35f);
+            Assert.That(target.HitCount, Is.EqualTo(1));
+            Assert.That(shooter.HitCount, Is.Zero);
+            Assert.That(defense.Health, Is.EqualTo(100f));
+        }
+
+        [UnityTest]
+        public IEnumerator ReflectedBulletCanHitItsOriginalShooter()
+        {
+            var defense = motor.GetComponent<LuffyDefense>();
+            var shooter = Object.FindAnyObjectByType<TrainingPirate>();
+            Object.FindAnyObjectByType<TrainingTarget>().GetComponent<BoxCollider2D>().enabled = false;
+            Press(Key.LeftShift);
+            yield return Until(() => defense.IsGuarding, "Guard did not start.");
+            var projectile = FireFromShooter();
+            yield return Until(() => projectile != null && projectile.Team == CombatTeam.Player,
+                "The bullet did not reflect.");
+            Assert.That(projectile.SelectedTarget, Is.SameAs(shooter));
+            yield return Until(() => shooter.HitCount == 1, "The original shooter was not hit.");
+            Assert.That(defense.Health, Is.EqualTo(100f));
+        }
+
+        [UnityTest]
+        public IEnumerator ReflectionRejectsTargetsBehindSolidObstacles()
+        {
+            var defense = motor.GetComponent<LuffyDefense>();
+            var shooter = Object.FindAnyObjectByType<TrainingPirate>();
+            Object.FindAnyObjectByType<TrainingTarget>().GetComponent<BoxCollider2D>().enabled = false;
+            var wall = new GameObject("Bullet test wall");
+            wall.transform.position = new Vector3(2f, 0f, 0f);
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.1f, 3f);
+
+            Press(Key.LeftShift);
+            yield return Until(() => defense.IsGuarding, "Guard did not start.");
+            var emitter = Object.FindAnyObjectByType<DefenseTraining>();
+            var projectile = emitter.SpawnBullet(body.position + Vector2.right * 1.5f, Vector2.left);
+            yield return Until(() => projectile != null && projectile.Team == CombatTeam.Player,
+                "The bullet did not reflect.");
+            Assert.That(projectile.SelectedTarget, Is.Null);
+            yield return Until(() => projectile == null || projectile.Consumed, "The wall did not stop the bullet.");
+            Assert.That(shooter.HitCount, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator BrokenGuardCannotReflect()
+        {
+            var defense = motor.GetComponent<LuffyDefense>();
+            Press(Key.LeftShift);
+            yield return Until(() => defense.IsGuarding, "Guard did not start.");
+            for (int i = 0; i < 4; i++)
+                defense.ReceiveMelee(1f, MeleeKind.Sword, body.position + Vector2.right);
+            Assert.That(defense.IsBroken, Is.True);
+            Assert.That(defense.Stamina, Is.Zero);
+            var emitter = Object.FindAnyObjectByType<DefenseTraining>();
+            float health = defense.Health;
+            emitter.SpawnBullet(body.position + Vector2.right, Vector2.left);
+            yield return Until(() => defense.Health < health, "The broken guard still blocked the bullet.");
+            Assert.That(defense.ReflectionSequence, Is.Zero);
+            Press();
+            yield return Until(() => !defense.IsBroken && defense.Stamina > 0f, "Guard did not recover.");
+        }
+
+        [UnityTest]
+        public IEnumerator BulletWithInsufficientResistanceBreaksAndDamages()
+        {
+            var defense = motor.GetComponent<LuffyDefense>();
+            Press(Key.LeftShift);
+            yield return Until(() => defense.IsGuarding, "Guard did not start.");
+            for (int i = 0; i < 3; i++)
+                defense.ReceiveMelee(0f, MeleeKind.Sword, body.position + Vector2.right);
+            Assert.That(defense.Stamina, Is.EqualTo(25f));
+            FireFromShooter();
+            yield return Until(() => defense.Health < 100f, "The unaffordable shot did not hit Luffy.");
+            Assert.That(defense.Stamina, Is.Zero);
+            Assert.That(defense.ReflectionSequence, Is.Zero);
+            Assert.That(defense.IsBroken, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator GuardDefersHatFittingWithoutRestartingItsTimer()
+        {
+            var hat = motor.GetComponent<LuffyHat>();
+            yield return StartHatCombat();
+            Press(Key.LeftShift);
+            yield return Until(() => IsPlaying("GuardStand"), "Guard did not start.");
+            yield return new WaitForSeconds(2.7f);
+            Assert.That(hat.Phase, Is.EqualTo(HatPhase.Combat));
+            Assert.That(IsPlaying("GuardStand"), Is.True);
+            Press();
+            float released = Time.time;
+            yield return Until(() => IsPlaying("HatPutOn"), "Hat fitting did not resume after guard.");
+            Assert.That(Time.time - released, Is.LessThan(0.25f));
+        }
+
+        private CombatProjectile FireFromShooter()
+        {
+            var shooter = Object.FindAnyObjectByType<TrainingPirate>();
+            var emitter = Object.FindAnyObjectByType<DefenseTraining>();
+            var origin = shooter.ProjectileAimPoint;
+            return emitter.SpawnBullet(origin, body.position - origin);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordsmanDetectsChasesFacesAndHitsOncePerSwing()
+        {
+            var enemy = MoveSwordsmanToFirstDeck(2.45f);
+            var sword = enemy.GetComponent<SwordsmanSword>();
+            var defense = motor.GetComponent<LuffyDefense>();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            yield return Until(() => enemy.State == SwordsmanState.Chase, "The pirate did not detect Luffy.");
+            Assert.That(enemy.Facing, Is.EqualTo(-1));
+            yield return Until(() => enemyBody.position.x < 2f, "The pirate did not chase.");
+            yield return Until(() => enemy.State == SwordsmanState.Attack, "The pirate did not attack in range.");
+            Assert.That(sword.IsActive, Is.False);
+            Assert.That(defense.Health, Is.EqualTo(100f));
+            yield return Until(() => sword.IsActive && defense.Health < 100f, "The sword impact missed.");
+            Assert.That(defense.LastDamage, Is.EqualTo(18f));
+            Assert.That(defense.Stamina, Is.EqualTo(100f));
+            Assert.That(defense.LastImpact, Is.EqualTo(DefenseImpact.Direct));
+            yield return Until(() => enemy.State != SwordsmanState.Attack, "The swing did not finish.");
+            yield return new WaitForSeconds(0.4f);
+            Assert.That(defense.Health, Is.EqualTo(82f));
+            Assert.That(sword.AttacksStarted, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator SwordsmanDoesNotWalkAcrossAnUnsupportedEdge()
+        {
+            var enemy = MoveSwordsmanToFirstDeck(7f);
+            GameObject.Find("Central Deck").GetComponent<BoxCollider2D>().enabled = false;
+            body.bodyType = RigidbodyType2D.Kinematic;
+            body.position = new Vector2(10.4f, body.position.y);
+            yield return Until(() => enemy.State == SwordsmanState.Chase, "The pirate did not see across the gap.");
+            yield return new WaitForSeconds(0.8f);
+            Assert.That(enemy.transform.position.x, Is.InRange(7.4f, 7.75f));
+            Assert.That(enemy.GetComponent<SwordsmanMotor>().Supported, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordsmanSwordUsesLuffysExistingDefense()
+        {
+            var enemy = MoveSwordsmanToFirstDeck(body.position.x + 0.9f);
+            var defense = motor.GetComponent<LuffyDefense>();
+            Press(Key.LeftShift);
+            yield return Until(() => enemy.State == SwordsmanState.Attack && defense.IsGuarding,
+                "The guard or sword attack did not start.");
+            yield return Until(() => defense.Health < 100f, "A guarded sword hit was not applied.");
+            Assert.That(defense.LastDamage, Is.EqualTo(6.3f).Within(0.001f));
+            Assert.That(defense.LastImpact, Is.EqualTo(DefenseImpact.Blocked));
+            Assert.That(defense.Stamina, Is.EqualTo(75f));
+        }
+
+        [UnityTest]
+        public IEnumerator SwordHitboxIgnoresItsOwnerAndPirateAllies()
+        {
+            var enemy = MoveSwordsmanToFirstDeck(1.1f);
+            var target = Object.FindAnyObjectByType<TrainingTarget>();
+            var hitbox = enemy.GetComponent<AttackHitbox>();
+            var definition = new AttackDefinition(1f, 0f, 1f, Vector2.zero, Vector2.one,
+                50f, Vector2.right, HitReaction.Knockdown, 1f);
+            Physics2D.SyncTransforms();
+            hitbox.BeginAttack();
+            hitbox.Sample(definition, new Vector2(1.1f, -0.3f), 1, 0.5f, HitDelivery.Sword);
+            hitbox.EndAttack();
+
+            Assert.That(enemy.Health, Is.EqualTo(85f));
+            Assert.That(target.HitCount, Is.Zero);
+            Assert.That(enemy.State, Is.EqualTo(SwordsmanState.Idle));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator SwordPirateReactsToPunchAndFrontKickCombo()
+        {
+            var enemy = MoveSwordsmanToFirstDeck(body.position.x + 0.65f);
+            yield return PlayThreeAttackInputs(Key.J, Key.J, Key.K);
+            yield return Until(() => enemy.State == SwordsmanState.Knockback, "The kick finisher did not push back.");
+            Assert.That(enemy.Health, Is.EqualTo(52f));
+            float atImpact = enemy.transform.position.x;
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(enemy.transform.position.x, Is.GreaterThan(atImpact + 0.2f));
+        }
+
+        [UnityTest]
+        public IEnumerator SwordPirateRecoversFromSweepAndElasticKickWithoutRestartingRecovery()
+        {
+            var enemy = MoveSwordsmanToFirstDeck(body.position.x + 0.65f);
+            yield return PlayThreeAttackInputs(Key.J, Key.K, Key.K);
+            yield return Until(() => enemy.State == SwordsmanState.Knockdown, "Sweep did not knock down the pirate.");
+            yield return new WaitForSeconds(0.45f);
+            enemy.ReceiveHit(new AttackHit(1f, Vector2.right, HitReaction.Knockdown, 1f));
+            yield return Until(() => enemy.State == SwordsmanState.GetUp, "The pirate did not get up.");
+            yield return Until(() => enemy.State is SwordsmanState.Idle or SwordsmanState.Chase or SwordsmanState.Attack,
+                "The pirate did not recover.");
+            enemy.ReceiveHit(new AttackHit(1f, Vector2.zero, HitReaction.Stagger, 0.2f, HitDelivery.ElasticAirKick));
+            Assert.That(enemy.State, Is.EqualTo(SwordsmanState.Knockdown));
+        }
+
+        [UnityTest]
+        public IEnumerator DefeatedPirateWaitsFallsFadesAndSignalsLootOnce()
+        {
+            var enemy = MoveSwordsmanToFirstDeck(3f);
+            var presentation = enemy.GetComponent<SwordsmanPresentation>();
+            var sword = enemy.GetComponent<SwordsmanSword>();
+            int lootSignals = 0;
+            enemy.DefeatedOnGround += _ => lootSignals++;
+            enemy.ReceiveHit(new AttackHit(999f, Vector2.zero, HitReaction.Stagger, 0.2f));
+
+            Assert.That(enemy.State, Is.EqualTo(SwordsmanState.Defeated));
+            Assert.That(enemy.CanReceiveDamage, Is.False);
+            Assert.That(sword.IsActive, Is.False);
+            yield return new WaitForSeconds(2.15f);
+            Assert.That(enemy != null, Is.True);
+            Assert.That(presentation.Opacity, Is.EqualTo(1f));
+            Assert.That(lootSignals, Is.EqualTo(1));
+            yield return Until(() => enemy != null && presentation.Opacity is < 0.95f and > 0.05f,
+                "No gradual fade was observed.");
+            yield return Until(() => enemy == null, "The defeated pirate was not removed.");
+            Assert.That(lootSignals, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator ReflectedBulletCanDamageTheSwordsman()
+        {
+            var enemy = MoveSwordsmanToFirstDeck(1.1f);
+            Object.FindAnyObjectByType<TrainingTarget>().GetComponent<BoxCollider2D>().enabled = false;
+            var shooter = Object.FindAnyObjectByType<TrainingPirate>();
+            var defense = motor.GetComponent<LuffyDefense>();
+            Press(Key.LeftShift);
+            yield return Until(() => defense.IsGuarding, "The guard did not start.");
+            var bullet = FireFromShooter();
+            yield return Until(() => bullet != null && bullet.Team == CombatTeam.Player, "The shot did not reflect.");
+            Assert.That(bullet.SelectedTarget, Is.SameAs(enemy));
+            yield return Until(() => enemy.Health < 85f, "The reflected shot did not damage the swordsman.");
+            Assert.That(enemy.Health, Is.EqualTo(70f));
+            Assert.That(shooter.HitCount, Is.Zero);
+        }
+
+        private static PirateSwordsman[] Swordsmen() =>
+            Object.FindObjectsByType<PirateSwordsman>().OrderBy(pirate => pirate.ProgressId).ToArray();
+
+        private static PirateSwordsman PrimarySwordsman() =>
+            Swordsmen().SingleOrDefault(pirate => pirate.ProgressId.EndsWith(".01", System.StringComparison.Ordinal));
+
+        private static PirateSwordsman MoveSwordsmanToFirstDeck(float x)
+        {
+            var enemy = PrimarySwordsman();
+            enemy.GetComponent<Rigidbody2D>().position = new Vector2(x, -0.31f);
+            Object.FindAnyObjectByType<SwordsmanEncounter>().transform.position = new Vector3(x, 0f);
+            return enemy;
+        }
+
+        [UnityTest]
+        public IEnumerator LifeLossRespawnsInTheSameSceneAndProtectsWithoutBlockingAttacks()
+        {
+            var enemy = PrimarySwordsman();
+            var defense = motor.GetComponent<LuffyDefense>();
+            var combat = motor.GetComponent<LuffyCombat>();
+            var bounds = motor.GetComponent<PrototypeMovementBounds>();
+            var run = motor.GetComponent<PrototypeRun>();
+            Vector2? respawnVelocity = null;
+            Vector2? respawnPosition = null;
+            bounds.Respawned += () =>
+            {
+                respawnVelocity = body.linearVelocity;
+                respawnPosition = body.position;
+            };
+            int defeatCount = 0;
+            defense.Defeated += () => defeatCount++;
+            Assert.That(run.State.Lives, Is.EqualTo(3));
+
+            Press(Key.LeftShift);
+            yield return Until(() => defense.IsGuarding, "Guard did not start.");
+            defense.ReceiveMelee(0f, MeleeKind.Sword, body.position + Vector2.right);
+            Assert.That(defense.Stamina, Is.EqualTo(75f));
+
+            enemy.ReceiveHit(new AttackHit(10f, Vector2.zero, HitReaction.Stagger, 0.2f));
+            float enemyHealth = enemy.Health;
+            body.position = new Vector2(4f, body.position.y);
+            Press(Key.J);
+            yield return Until(() => combat.IsAttacking, "Attack did not start.");
+            Defeat(defense);
+            Defeat(defense);
+
+            Assert.That(run.State.Phase, Is.EqualTo(RunPhase.Respawning));
+            Assert.That(run.State.Lives, Is.EqualTo(2));
+            Assert.That(defeatCount, Is.EqualTo(1));
+            Assert.That(defense.Health, Is.Zero);
+            Assert.That(combat.IsAttacking, Is.False);
+            Assert.That(motor.GetComponent<AttackHitbox>().IsActive, Is.False);
+            Assert.That(motor.enabled, Is.False);
+
+            var cinematic = motor.GetComponent<LuffyGameOverSequence>();
+            var fade = motor.GetComponent<DeathScreenFade>();
+            Assert.That(cinematic.Starts, Is.EqualTo(1));
+            Press(Key.R);
+            yield return Until(() => IsPlaying("DeathHit"), "The impact pose was not shown.");
+            yield return Until(() => IsPlaying("DeathFall"), "The fall pose was not shown.");
+            yield return Until(() => cinematic.Stage == DeathStage.Hold && IsPlaying("DeathIdle"), "The body did not reach its rest pose.");
+            float held = Time.time;
+            yield return Until(() => cinematic.Stage == DeathStage.FadeOut && fade.Opacity > 0f,
+                "The temporary fade-out never started.");
+            Assert.That(Time.time - held, Is.GreaterThanOrEqualTo(0.90f));
+            Assert.That(motor.enabled, Is.False);
+            yield return Until(() => cinematic.Stage == DeathStage.RespawnSupport, "The spawn was not covered.");
+            Assert.That(fade.Opacity, Is.EqualTo(1f));
+            yield return Until(() => cinematic.Stage == DeathStage.Reveal && IsPlaying("Respawn"), "There was no reveal after spawn.");
+            Assert.That(motor.GetComponent<LuffyGroundCheck>().HasSupport(), Is.True);
+            Assert.That(sprite.sprite.name, Does.StartWith("Luffy_Respawn_"));
+            Assert.That(motor.enabled, Is.False);
+            Assert.That(defense.Health, Is.EqualTo(100f));
+            Assert.That(defense.Stamina, Is.EqualTo(100f));
+            Assert.That(defense.CanReceiveDamage, Is.False);
+            Assert.That(fade.Opacity, Is.GreaterThan(0.5f));
+            yield return Until(() => run.State.Phase == RunPhase.Playing, "Luffy did not respawn.");
+            Assert.That(cinematic.Starts, Is.EqualTo(1));
+            Assert.That(fade.Opacity, Is.Zero);
+            Assert.That(motor != null && defense != null && enemy != null, Is.True);
+            Assert.That(respawnPosition, Is.EqualTo(bounds.SpawnPosition));
+            Assert.That(respawnVelocity, Is.EqualTo(Vector2.zero));
+            Assert.That(defense.Health, Is.EqualTo(100f));
+            Assert.That(defense.Stamina, Is.EqualTo(100f));
+            Assert.That(enemy.Health, Is.EqualTo(enemyHealth));
+            Assert.That(run.Progress.TryGetEnemy(enemy.ProgressId, out var savedEnemy), Is.True);
+            Assert.That(savedEnemy.Health, Is.EqualTo(enemyHealth));
+            Assert.That(Camera.main.WorldToViewportPoint(body.position).x, Is.InRange(0f, 1f));
+
+            Assert.That(defense.IsInvulnerable, Is.True);
+            Defeat(defense);
+            Assert.That(defense.Health, Is.EqualTo(100f));
+            Assert.That(run.State.Lives, Is.EqualTo(2));
+            Press();
+            yield return Until(() => motor.IsGrounded && !keyboard.jKey.isPressed,
+                "Luffy did not regain support or release the attack key.");
+            var input = motor.GetComponent<LuffyAttackInput>();
+            bool pressed = false;
+            bool startedDuringProtection = false;
+            input.Pressed += _ => pressed = true;
+            combat.AttackStarted += (_, _) => startedDuringProtection = defense.IsInvulnerable;
+            Press(Key.J);
+            yield return Until(() => pressed, "The simulated keyboard did not deliver J after respawn.");
+            yield return Until(() => startedDuringProtection,
+                $"The attack did not start during protection. Combat enabled={combat.enabled}, motor enabled={motor.enabled}.");
+            yield return Until(() => !defense.IsInvulnerable, "Protection did not expire.");
+            defense.ReceiveHit(new AttackHit(1f, Vector2.zero, HitReaction.Stagger, 0f));
+            Assert.That(defense.Health, Is.EqualTo(99f));
+        }
+
+        [UnityTest]
+        public IEnumerator LifeLossPreservesDefeatedPirateEncounterAndBothItemStates()
+        {
+            const string initialItem = "prototype.start.token";
+            var run = motor.GetComponent<PrototypeRun>();
+            var defense = motor.GetComponent<LuffyDefense>();
+            var enemy = PrimarySwordsman();
+            string enemyId = enemy.ProgressId;
+            body.position = new Vector2(0.5f, body.position.y);
+            yield return Until(() => run.Progress.TryGetItem(initialItem, out var token) && token.Collected,
+                "The initial token was not collected.");
+            foreach (var pirate in Swordsmen())
+                pirate.ReceiveHit(new AttackHit(999f, Vector2.zero, HitReaction.Stagger, 0f));
+            yield return Until(() => run.Progress.TryGetItem(PrototypeEncounterProgress.DeckDrop, out _),
+                "The defeated encounter did not drop a token.");
+            var drop = Object.FindAnyObjectByType<RunPickup>();
+            Assert.That(drop.ItemId, Is.EqualTo(PrototypeEncounterProgress.DeckDrop));
+
+            Defeat(defense);
+            yield return Until(() => run.State.Phase == RunPhase.Playing, "Luffy did not respawn.");
+            yield return Until(() => enemy == null, "The defeated enemy did not disappear.");
+            Assert.That(run.Progress.TryGetEnemy(enemyId, out var record), Is.True);
+            Assert.That(record.State, Is.EqualTo(EnemySpawnState.Defeated));
+            Assert.That(run.Progress.IsWaveComplete(PrototypeEncounterProgress.DeckWave), Is.True);
+            Assert.That(run.Progress.IsZoneComplete(PrototypeEncounterProgress.DeckZone), Is.True);
+            Assert.That(run.Progress.TryGetItem(initialItem, out var picked) && picked.Collected, Is.True);
+            Assert.That(run.Progress.TryGetItem(PrototypeEncounterProgress.DeckDrop, out var available), Is.True);
+            Assert.That(available.Dropped && !available.Collected, Is.True);
+            Assert.That(Swordsmen(), Is.Empty);
+
+            Object.Instantiate(drop.gameObject);
+            yield return null;
+            yield return null;
+            Assert.That(Object.FindObjectsByType<RunPickup>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(drop != null, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator ThirdDefeatPlaysOneCinematicAndOnlyThenAllowsFullRestart()
+        {
+            var run = motor.GetComponent<PrototypeRun>();
+            var defense = motor.GetComponent<LuffyDefense>();
+            var cinematic = motor.GetComponent<LuffyGameOverSequence>();
+            var combat = motor.GetComponent<LuffyCombat>();
+            var enemy = PrimarySwordsman();
+            string enemyId = enemy.ProgressId;
+            enemy.ReceiveHit(new AttackHit(999f, Vector2.zero, HitReaction.Stagger, 0f));
+
+            var camera = Camera.main;
+            float initialSize = camera.orthographicSize;
+            var fade = motor.GetComponent<DeathScreenFade>();
+
+            for (int i = 2; i >= 1; i--)
+            {
+                Defeat(defense);
+                Assert.That(run.State.Lives, Is.EqualTo(i));
+                Assert.That(cinematic.Starts, Is.EqualTo(3 - i));
+                yield return Until(() => run.State.Phase == RunPhase.Playing, "An intermediate life did not respawn.");
+                yield return Until(() => !defense.IsInvulnerable && motor.IsGrounded, "Respawn protection did not end.");
+            }
+
+            Defeat(defense);
+            Defeat(defense);
+            Assert.That(run.State.Lives, Is.Zero);
+            Assert.That(run.State.Phase, Is.EqualTo(RunPhase.FinalDefeat));
+            Assert.That(cinematic.Starts, Is.EqualTo(3));
+            float x = body.position.x;
+            Press(Key.R, Key.D, Key.Space, Key.LeftShift, Key.K);
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(run.State.Phase, Is.EqualTo(RunPhase.FinalDefeat));
+            Assert.That(body.position.x, Is.EqualTo(x).Within(0.01f));
+            Assert.That(defense.IsGuarding || combat.IsAttacking, Is.False);
+            Assert.That(enemy == null, Is.True);
+
+            Press();
+            yield return Until(() => cinematic.Stage == DeathStage.Hold && IsPlaying("DeathIdle"),
+                "The final body did not settle.");
+            Assert.That(run.State.Phase, Is.EqualTo(RunPhase.FinalDefeat));
+            yield return Until(() => cinematic.Stage == DeathStage.FadeOut && fade.Opacity > 0f,
+                "The final dimming was skipped.");
+            Assert.That(run.State.Phase, Is.EqualTo(RunPhase.FinalDefeat));
+            yield return Until(() => run.State.Phase == RunPhase.GameOver, "Game Over did not follow the cinematic.");
+            Assert.That(cinematic.Starts, Is.EqualTo(3));
+            Assert.That(fade.Opacity, Is.InRange(0.4f, 0.8f));
+            Assert.That(camera.orthographicSize, Is.LessThan(initialSize - 0.2f));
+            AssertCameraInsideWorld(camera);
+            Assert.That(Vector3.Distance(sprite.transform.lossyScale, Vector3.one), Is.LessThan(0.001f));
+            float lowest = float.PositiveInfinity;
+            foreach (var vertex in sprite.sprite.vertices)
+                lowest = Mathf.Min(lowest, sprite.transform.TransformPoint(sprite.flipX ? -vertex.x : vertex.x, vertex.y, 0f).y);
+            Assert.That(lowest, Is.EqualTo(bodyCollider.bounds.min.y).Within(0.03f));
+            Assert.That(defense.Health, Is.Zero);
+            Assert.That(Quaternion.Angle(sprite.transform.localRotation, Quaternion.identity), Is.LessThan(0.1f));
+            Assert.That(sprite.sprite.name, Does.StartWith("Luffy_DeathIdle_"));
+
+            Press(Key.R);
+            yield return Until(() => run == null, "R did not recreate the scene.");
+            var freshRun = Object.FindAnyObjectByType<PrototypeRun>();
+            var freshEnemy = PrimarySwordsman();
+            Assert.That(freshRun.State.Lives, Is.EqualTo(3));
+            Assert.That(freshRun.State.Phase, Is.EqualTo(RunPhase.Playing));
+            Assert.That(freshRun.GetComponent<LuffyDefense>().Health, Is.EqualTo(100f));
+            Assert.That(freshRun.GetComponent<LuffyDefense>().Stamina, Is.EqualTo(100f));
+            Assert.That(freshEnemy.Health, Is.EqualTo(85f));
+            yield return Until(() => freshRun.Progress.TryGetEnemy(enemyId, out var record)
+                && record.State == EnemySpawnState.Spawned, "Restored pirate was not registered.");
+            Assert.That(freshRun.Progress.IsWaveComplete(PrototypeEncounterProgress.DeckWave), Is.False);
+            Assert.That(freshRun.Progress.TryGetItem(PrototypeEncounterProgress.DeckDrop, out _), Is.False);
+            Assert.That(Swordsmen(), Has.Length.EqualTo(3));
+            Assert.That(Swordsmen().All(pirate => pirate.Health == 85f), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator AirborneDefeatUsesDrawnFramesAndWaitsForContactBeforeLyingDown()
+        {
+            var sequence = motor.GetComponent<LuffyGameOverSequence>();
+            var ground = motor.GetComponent<LuffyGroundCheck>();
+            body.position += Vector2.up * 2.7f;
+            body.linearVelocityY = 3f;
+            Defeat(motor.GetComponent<LuffyDefense>());
+            yield return Until(() => sequence.Stage == DeathStage.Fall && IsPlaying("DeathFall"),
+                "Airborne death did not progress to the fall clip.");
+            while (!ground.HasSupport())
+            {
+                Assert.That(sprite.sprite.name, Is.EqualTo("Luffy_DeathFall_01").Or.EqualTo("Luffy_DeathFall_02").Or.EqualTo("Luffy_DeathFall_03"));
+                Assert.That(sequence.Stage, Is.EqualTo(DeathStage.Fall));
+                yield return null;
+            }
+            yield return Until(() => sprite.sprite.name == "Luffy_DeathFall_05",
+                "The contact frame was skipped after landing.");
+            yield return Until(() => sequence.Stage == DeathStage.Hold, "The rest pose was not shown.");
+            Assert.That(sprite.sprite.name, Does.StartWith("Luffy_DeathIdle_"));
+            var restingPosition = body.position;
+            yield return new WaitForSeconds(0.35f);
+            Assert.That(Vector2.Distance(body.position, restingPosition), Is.LessThan(0.01f));
+            Assert.That(Vector3.Distance(sprite.transform.lossyScale, Vector3.one), Is.LessThan(0.001f));
+        }
+
+        private static void Defeat(LuffyDefense defense) =>
+            defense.ReceiveHit(new AttackHit(300f, Vector2.zero, HitReaction.Stagger, 0f));
+        [UnityTest]
+        public IEnumerator SwordsmanJumpsToReachablePlatformThenAttacks()
+        {
+            var enemy = PrimarySwordsman();
+            var planner = enemy.GetComponent<SwordsmanJumpPlanner>();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            var enemyHull = enemy.GetComponent<BoxCollider2D>();
+            body.position = new Vector2(14.75f, 0.57f);
+            yield return Until(() => enemy.State == SwordsmanState.Jump && enemyBody.linearVelocityY > 0f,
+                "The pirate did not launch toward the platform.");
+            Assert.That(planner.JumpsStarted, Is.EqualTo(1));
+            yield return Until(() => planner.HasLanded && enemyHull.bounds.min.y > -0.42f,
+                "The pirate did not land on the lower platform.");
+            yield return Until(() => enemy.State == SwordsmanState.Attack, "The pirate did not resume attacking.");
+            Assert.That(planner.JumpsStarted, Is.EqualTo(1));
+            Assert.That(enemy.transform.lossyScale, Is.EqualTo(Vector3.one));
+            Assert.That(enemyHull.bounds.min.y, Is.EqualTo(-0.35f).Within(0.035f));
+        }
+
+        [UnityTest]
+        public IEnumerator SwordsmanRejectsAnArcObstructedByATallWall()
+        {
+            var enemy = PrimarySwordsman();
+            var planner = enemy.GetComponent<SwordsmanJumpPlanner>();
+            var wall = new GameObject("Arc blocker");
+            wall.transform.position = new Vector3(12.45f, 0.7f);
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.14f, 4.4f);
+            body.position = new Vector2(14.75f, 0.57f);
+            yield return new WaitForSeconds(0.8f);
+            Assert.That(planner.JumpsStarted, Is.Zero);
+            Assert.That(enemy.transform.position.x, Is.LessThan(12.45f));
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterStartsWithThreeSeparatedPiratesWithStableIds()
+        {
+            var pirates = Swordsmen();
+            Assert.That(pirates, Has.Length.EqualTo(3));
+            string[] expected = Enumerable.Range(1, 3).Select(i => $"prototype.central-deck.swordsman.{i:00}").ToArray();
+            Assert.That(pirates.Select(enemy => enemy.ProgressId), Is.EqualTo(expected));
+            Assert.That(pirates.All(enemy => enemy.Health == 85f), Is.True);
+            Assert.That(pirates.SelectMany((a, i) => pirates.Skip(i + 1).Select(b =>
+                Vector2.Distance(a.transform.position, b.transform.position))).Min(), Is.GreaterThan(0.9f));
+            Assert.That(pirates.All(enemy => enemy.GetComponent<SwordsmanMotor>().Supported), Is.True);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ThreePiratesPursueAndTakeTurnsWithoutBlockingEachOther()
+        {
+            var pirates = Swordsmen();
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            encounter.transform.position = body.position;
+            for (int i = 0; i < pirates.Length; i++)
+                pirates[i].GetComponent<Rigidbody2D>().position = new Vector2(body.position.x + 2f + 0.35f * i, -0.31f);
+            Press(Key.LeftShift);
+            yield return Until(() => pirates.All(enemy => enemy.State == SwordsmanState.Chase),
+                "The whole group did not pursue.");
+            var swords = pirates.Select(enemy => enemy.GetComponent<SwordsmanSword>()).ToArray();
+            float deadline = Time.time + 5f;
+            bool sawAttack = false;
+            while (Time.time < deadline && swords.Any(sword => sword.AttacksStarted == 0))
+            {
+                Assert.That(encounter.ActiveAttackers, Is.LessThanOrEqualTo(1));
+                Assert.That(pirates.Count(enemy => enemy.State == SwordsmanState.Attack), Is.LessThanOrEqualTo(1));
+                sawAttack |= swords.Any(sword => sword.IsActive);
+                yield return null;
+            }
+
+            Assert.That(sawAttack, Is.True);
+            Assert.That(swords.All(sword => sword.AttacksStarted == 1), Is.True, "A member repeated before the others took their turn.");
+        }
+
+        [UnityTest]
+        public IEnumerator PunchKickAndSweepApplyIndependentDamageInsideTheArea()
+        {
+            var pirates = Swordsmen();
+            float[] offsets = { 0.65f, 1.56f, 2.4f };
+            for (int i = 0; i < pirates.Length; i++)
+                pirates[i].GetComponent<Rigidbody2D>().position = new Vector2(body.position.x + offsets[i], -0.31f);
+
+            var combat = motor.GetComponent<LuffyCombat>();
+            Press(Key.J);
+            yield return Until(() => pirates[0].Health == 77f, "The first punch missed.");
+            Assert.That(pirates[1].Health, Is.EqualTo(85f));
+            Assert.That(pirates[2].Health, Is.EqualTo(85f));
+            Press(Key.K);
+            yield return Until(() => pirates[0].Health == 65f && pirates[1].Health == 73f,
+                "The kick did not hit both targets once.");
+            Press();
+            yield return Until(() => !combat.IsAttacking, "Kick did not end.");
+            Press(Key.K);
+            yield return Until(() => pirates[0].State == SwordsmanState.Knockdown
+                && pirates[1].State == SwordsmanState.Knockdown, "Sweep did not knock down both targets.");
+            Assert.That(pirates[0].Health, Is.EqualTo(49f));
+            Assert.That(pirates[1].Health, Is.EqualTo(57f));
+            Assert.That(pirates[2].Health, Is.EqualTo(85f));
+            yield return Until(() => pirates[0].State == SwordsmanState.GetUp
+                && pirates[1].State == SwordsmanState.GetUp, "Both pirates did not recover.");
+        }
+
+        [UnityTest]
+        public IEnumerator TwoDefeatedMembersStayGoneAndSurvivorReturnsWithItsHealthOnRespawn()
+        {
+            var pirates = Swordsmen();
+            var run = motor.GetComponent<PrototypeRun>();
+            var survivor = pirates[2];
+            string[] defeated = pirates.Take(2).Select(enemy => enemy.ProgressId).ToArray();
+            Vector2 spawn = survivor.GetComponent<Rigidbody2D>().position;
+            survivor.ReceiveHit(new AttackHit(21f, Vector2.zero, HitReaction.Stagger, 0.2f));
+            survivor.GetComponent<Rigidbody2D>().position += Vector2.left;
+            foreach (var enemy in pirates.Take(2))
+                enemy.ReceiveHit(new AttackHit(999f, Vector2.zero, HitReaction.Stagger, 0f));
+            Defeat(motor.GetComponent<LuffyDefense>());
+            yield return Until(() => run.State.Phase == RunPhase.Playing, "Luffy did not return.");
+            yield return Until(() => Swordsmen().Length == 1, "Defeated members did not disappear separately.");
+            Assert.That(run.State.Lives, Is.EqualTo(2));
+            Assert.That(Swordsmen()[0], Is.SameAs(survivor));
+            Assert.That(survivor.Health, Is.EqualTo(64f));
+            Assert.That(Vector2.Distance(survivor.GetComponent<Rigidbody2D>().position, spawn), Is.LessThan(0.08f));
+            Assert.That(defeated.All(id => run.Progress.TryGetEnemy(id, out var record)
+                && record.State == EnemySpawnState.Defeated), Is.True);
+            Assert.That(run.Progress.IsWaveComplete(PrototypeEncounterProgress.DeckWave), Is.False);
+            Assert.That(run.Progress.TryGetItem(PrototypeEncounterProgress.DeckDrop, out _), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator GroupSwordCannotHarmTeammatesButAirKickKnocksDownPirateUnderfoot()
+        {
+            var pirates = Swordsmen();
+            float[] offsets = { 0.34f, 1.3f, 2.1f };
+            for (int i = 0; i < pirates.Length; i++)
+                pirates[i].GetComponent<Rigidbody2D>().position = new Vector2(body.position.x + offsets[i], -0.31f);
+            Physics2D.SyncTransforms();
+
+            var hitbox = pirates[2].GetComponent<AttackHitbox>();
+            var sword = new AttackDefinition(1f, 0f, 1f, Vector2.zero,
+                new Vector2(3f, 1f), 99f, Vector2.right, HitReaction.Knockdown, 1f);
+            hitbox.BeginAttack();
+            hitbox.Sample(sword, body.position + Vector2.right * 1.7f, -1, 0.5f, HitDelivery.Sword);
+            hitbox.EndAttack();
+            Assert.That(pirates.All(enemy => enemy.Health == 85f && enemy.State == SwordsmanState.Idle), Is.True);
+
+            Press(Key.Space);
+            yield return Until(() => !motor.IsGrounded && body.linearVelocityY > 0f, "Jump did not start.");
+            Press(Key.K);
+            yield return Until(() => pirates[0].State == SwordsmanState.Knockdown, "AirKick missed the pirate below.");
+            Assert.That(pirates[0].Health, Is.EqualTo(73f));
+            Assert.That(pirates[1].Health, Is.EqualTo(85f));
+            Assert.That(pirates[2].Health, Is.EqualTo(85f));
+        }
+
+        private float VisualFeetY()
+        {
+            bool hasLegacyPivot = sprite.sprite.name.StartsWith("Luffy_Idle_")
+                || sprite.sprite.name.StartsWith("Luffy_Walk_");
+            return sprite.transform.TransformPoint(0f, hasLegacyPivot ? 27f / 192f : 0f, 0f).y;
+        }
+
+        private bool IsPlaying(string state)
+        {
+            return animator.GetCurrentAnimatorStateInfo(0).IsName(state);
+        }
+
+        private void Press(params Key[] keys)
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+        }
+
+        private static IEnumerator Until(System.Func<bool> condition, string message)
+        {
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (!condition() && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(condition(), Is.True, message);
+        }
+    }
+}
