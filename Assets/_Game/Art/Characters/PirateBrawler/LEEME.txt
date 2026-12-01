@@ -1,0 +1,5 @@
+LUFFY-006B — prototipos extraidos de hoja de referencia
+Hit (6), Knockdown (6), GetUp (6), Death (6).
+PNG RGBA 512x384, Sprite Mode Single, PPU inicial 100.
+Colocados con linea base visual comun y escala aproximada de Idle/Punch previos.
+Revisar sombras, silueta, continuidad y apoyos en Unity antes de aprobar e integrar.

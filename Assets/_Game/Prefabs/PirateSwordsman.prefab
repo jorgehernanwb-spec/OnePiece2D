@@ -240,11 +240,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f1fe3065ec18407780372722fe9d8300, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Enemies.SwordsmanSword
-  recovery: 0.7
+  recovery: 0.56
+  interruptedRecovery: 0.32
+  lateWindupBrace: 0.08
+  lightHitDamage: 8
   horizontal:
-    duration: 0.6
-    impactStart: 0.33333334
-    impactEnd: 0.6666667
+    duration: 0.56
+    impactStart: 0.2857143
+    impactEnd: 0.64285713
     offset: {x: 0.73, y: 0.02}
     size: {x: 1.12, y: 0.75}
     damage: 18

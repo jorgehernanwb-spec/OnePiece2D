@@ -17,6 +17,8 @@ namespace Game.Player
         private Vector2 standingSize;
         private Vector2 standingOffset;
         private bool awaitingRespawnContacts;
+        private float punchPushSpeed;
+        private double punchPushUntil;
 
         public bool HoldCrouchForAttack { get; set; }
         public bool CrouchRequested => controls.CrouchHeld;
@@ -44,6 +46,8 @@ namespace Game.Player
 
             float horizontal = IsCrouching ? 0f : controls.Horizontal;
             velocity.x = horizontal * walkSpeed;
+            if (Time.fixedTimeAsDouble < punchPushUntil)
+                velocity.x += punchPushSpeed;
             if (Mathf.Abs(horizontal) > 0.01f)
                 FacingDirection = horizontal < 0f ? -1 : 1;
 
@@ -56,8 +60,18 @@ namespace Game.Player
             body.linearVelocity = velocity;
         }
 
+        internal void ApplyPunchPush(float distance, float duration)
+        {
+            if (duration <= 0f)
+                return;
+
+            punchPushSpeed = distance / duration;
+            punchPushUntil = Time.timeAsDouble + duration;
+        }
+
         public void ResetAfterRespawn()
         {
+            punchPushUntil = 0;
             controls.ConsumeJump();
             IsGrounded = false;
             awaitingRespawnContacts = true;

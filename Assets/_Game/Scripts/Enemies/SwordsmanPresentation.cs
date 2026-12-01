@@ -8,6 +8,7 @@ namespace Game.Enemies
         private Animator animator;
         private SpriteRenderer visual;
         private Color startingColor;
+        private double impactFlashUntil = -1;
 
         public float Opacity => visual.color.a;
 
@@ -16,6 +17,21 @@ namespace Game.Enemies
             animator = GetComponent<Animator>();
             visual = GetComponent<SpriteRenderer>();
             startingColor = visual.color;
+        }
+
+        private void Update()
+        {
+            if (impactFlashUntil < 0 || Time.timeAsDouble < impactFlashUntil)
+                return;
+
+            impactFlashUntil = -1;
+            visual.color = startingColor;
+        }
+
+        internal void FlashImpact()
+        {
+            impactFlashUntil = Time.timeAsDouble + 0.10;
+            visual.color = startingColor * new Color(1f, 0.55f, 0.55f);
         }
 
         public void Play(SwordsmanState state, float duration)

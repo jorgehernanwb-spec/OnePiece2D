@@ -89,7 +89,19 @@ namespace Game.Combat
 
         public override void ReceiveHit(AttackHit hit)
         {
-            if (hit.Delivery == HitDelivery.Sword)
+            if (hit.Delivery == HitDelivery.PiratePunch)
+            {
+                if (!CanReceiveDamage)
+                    return;
+
+                ReceiveMelee(hit.Damage, MeleeKind.Punch, hit.SourcePosition);
+                if (!IsDefeated && LastImpact != DefenseImpact.Blocked)
+                {
+                    hitFeedbackUntil = Math.Max(hitFeedbackUntil, Time.timeAsDouble + hit.ReactionDuration);
+                    motor.ApplyPunchPush(hit.Push.x, hit.ReactionDuration);
+                }
+            }
+            else if (hit.Delivery == HitDelivery.Sword)
                 ReceiveMelee(hit.Damage, MeleeKind.Sword, hit.SourcePosition);
             else
                 ApplyDamage(hit.Damage, IsBroken ? DefenseImpact.Broken : DefenseImpact.Direct);

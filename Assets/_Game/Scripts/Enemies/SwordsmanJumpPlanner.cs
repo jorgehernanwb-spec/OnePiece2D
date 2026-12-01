@@ -38,7 +38,7 @@ namespace Game.Enemies
             return discriminant < 0f ? 0f : (velocity + Mathf.Sqrt(discriminant)) / gravity;
         }
 
-        public bool TryLaunch(Vector2 targetFeet, bool requireRise)
+        public bool TryLaunch(Vector2 targetFeet, bool requireRise, bool requireDrop = false)
         {
             double now = Time.fixedTimeAsDouble;
             if (!HasLanded || now < nextProbe)
@@ -48,45 +48,121 @@ namespace Game.Enemies
             float delta = targetFeet.x - body.position.x;
             if (Mathf.Abs(delta) < 0.5f)
                 return false;
+            if (!TryFindLaunch(body.position, targetFeet, Mathf.Sign(delta), requireRise, requireDrop,
+                requireProgress: false, out float launchX))
+                return false;
+
+            Launch(launchX);
+            return true;
+        }
+
+        internal bool TryPlanRoute(Vector2 targetFeet, bool higher, bool lower, out float takeoffX)
+        {
+            Vector2 origin = body.position;
+            takeoffX = origin.x;
+            if (TryFindRouteLaunch(origin, targetFeet, higher, lower, out _))
+                return true;
+            if (!higher && !lower)
+                return false;
+
+            float toward = Mathf.Sign(targetFeet.x - origin.x);
+            // Probe the nearest safe walking positions first, including a retreat from an overhang.
+            const float takeoffStep = 0.125f;
+            for (float distance = takeoffStep; distance <= maximumSpan; distance += takeoffStep)
+            {
+                for (int side = 1; side >= -1; side -= 2)
+                {
+                    float x = origin.x + distance * toward * side;
+                    if (!motor.CanWalkTo(x))
+                        continue;
+
+                    if (TryFindRouteLaunch(new Vector2(x, origin.y), targetFeet, higher, lower, out _))
+                    {
+                        takeoffX = x;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        internal bool TryLaunchRoute(Vector2 targetFeet, bool higher, bool lower)
+        {
+            if (!HasLanded || !TryFindRouteLaunch(body.position, targetFeet, higher, lower, out float launchX))
+                return false;
+
+            Launch(launchX);
+            return true;
+        }
+
+        private bool TryFindRouteLaunch(Vector2 origin, Vector2 targetFeet, bool higher, bool lower, out float launchX)
+        {
+            float toward = Mathf.Sign(targetFeet.x - origin.x);
+            return TryFindLaunch(origin, targetFeet, toward, higher, lower, requireProgress: true, out launchX)
+                || ((higher || lower) && TryFindLaunch(origin, targetFeet, -toward, higher, lower,
+                    requireProgress: true, out launchX));
+        }
+
+        private void Launch(float velocityX)
+        {
+            body.linearVelocity = new Vector2(velocityX, jumpSpeed);
+            JumpsStarted++;
+        }
+
+        private bool TryFindLaunch(Vector2 origin, Vector2 targetFeet, float direction, bool requireRise,
+            bool requireDrop, bool requireProgress, out float launchX)
+        {
+            launchX = 0f;
             float gravity = -Physics2D.gravity.y * body.gravityScale;
             if (gravity <= 0f)
                 return false;
 
             float adjustedSpeed = jumpSpeed - gravity * Time.fixedDeltaTime * 0.5f;
-            float startFeet = body.position.y + hull.offset.y - hull.size.y * 0.5f;
+            float startFeet = origin.y + hull.offset.y - hull.size.y * 0.5f;
             float scanRise = Mathf.Min(maximumRise, adjustedSpeed * adjustedSpeed / (2f * gravity));
+            float initialHeightError = Mathf.Abs(targetFeet.y - startFeet);
+            float initialHorizontalError = Mathf.Abs(targetFeet.x - origin.x);
             var filter = new ContactFilter2D { useTriggers = false };
             filter.SetLayerMask(terrain);
             float bestScore = float.PositiveInfinity;
-            float launchX = 0f;
             for (float distance = 0.7f; distance <= maximumSpan; distance += 0.25f)
             {
-                float x = body.position.x + Mathf.Sign(delta) * distance;
+                float x = origin.x + direction * distance;
                 if (!FindSupport(x, startFeet, scanRise, filter, out float landingY))
                     continue;
                 float rise = landingY - startFeet;
-                if (requireRise && rise < 0.25f)
+                if ((requireRise && rise < 0.25f) || (requireDrop && rise > -0.25f))
                     continue;
-                float score = Mathf.Abs(targetFeet.x - x) + 1.7f * Mathf.Abs(targetFeet.y - landingY);
+
+                float heightError = Mathf.Abs(targetFeet.y - landingY);
+                float horizontalError = Mathf.Abs(targetFeet.x - x);
+                if (requireProgress)
+                {
+                    const float minimumProgress = 0.15f;
+                    bool improves = requireRise || requireDrop
+                        ? heightError + minimumProgress < initialHeightError
+                        : horizontalError + minimumProgress < initialHorizontalError
+                            && heightError <= initialHeightError + minimumProgress;
+                    if (!improves)
+                        continue;
+                }
+
+                float score = horizontalError + 1.7f * heightError;
                 if (score >= bestScore)
                     continue;
 
                 float time = DescendingTime(adjustedSpeed, gravity, rise);
                 if (time <= 0f || distance > maximumHorizontalSpeed * time)
                     continue;
-                float xVelocity = (x - body.position.x) / time;
-                if (!ClearArc(xVelocity, adjustedSpeed, gravity, time, filter))
+                float xVelocity = (x - origin.x) / time;
+                if (!ClearArc(origin + hull.offset, xVelocity, adjustedSpeed, gravity, time, filter, requireProgress))
                     continue;
 
                 bestScore = score;
                 launchX = xVelocity;
             }
 
-            if (float.IsPositiveInfinity(bestScore))
-                return false;
-            body.linearVelocity = new Vector2(launchX, jumpSpeed);
-            JumpsStarted++;
-            return true;
+            return !float.IsPositiveInfinity(bestScore);
         }
 
         private bool FindSupport(float x, float feet, float rise, ContactFilter2D filter, out float y)
@@ -110,11 +186,16 @@ namespace Game.Enemies
             return !float.IsNegativeInfinity(y);
         }
 
-        private bool ClearArc(float xSpeed, float ySpeed, float gravity, float time, ContactFilter2D filter)
+        private bool ClearArc(Vector2 origin, float xSpeed, float ySpeed, float gravity, float time, ContactFilter2D filter, bool checkRouteClearance)
         {
-            Vector2 origin = body.position + hull.offset;
-            Vector2 previous = origin;
             var size = hull.size - Vector2.one * 0.035f;
+            if (checkRouteClearance)
+            {
+                // Preserve the full head height and give corners room for contact offsets.
+                size.x = hull.size.x + 0.06f;
+                origin.y += 0.0175f;
+            }
+            Vector2 previous = origin;
             float step = Time.fixedDeltaTime;
             int steps = Mathf.CeilToInt(time / step);
             for (int i = 1; i <= steps; i++)
