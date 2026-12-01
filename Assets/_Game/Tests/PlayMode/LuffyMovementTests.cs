@@ -1024,6 +1024,70 @@ namespace Game.Tests.PlayMode
             Assert.That(shooter.HitCount, Is.Zero);
         }
 
+        [UnityTest]
+        public IEnumerator SwordsmanImpactAndRecoveryFollowTheConfiguredCadence()
+        {
+            var enemy = MoveSwordsmanToFirstDeck(body.position.x + 0.90f);
+            var sword = enemy.GetComponent<SwordsmanSword>();
+            Press(Key.LeftShift);
+            yield return Until(() => enemy.State == SwordsmanState.Attack, "The sword did not begin.");
+            double start = Time.fixedTimeAsDouble;
+            yield return Until(() => sword.IsActive, "The sword hitbox never opened.");
+            Assert.That(Time.fixedTimeAsDouble - start, Is.EqualTo(0.16).Within(0.05));
+            yield return Until(() => !sword.IsActive, "The sword hitbox did not close.");
+            Assert.That(Time.fixedTimeAsDouble - start, Is.EqualTo(0.36).Within(0.05));
+            yield return Until(() => enemy.State != SwordsmanState.Attack, "The sword clip did not finish.");
+            double recovery = Time.fixedTimeAsDouble;
+            yield return Until(() => sword.AttacksStarted == 2, "The sword did not resume after recovery.");
+            Assert.That(Time.fixedTimeAsDouble - recovery, Is.EqualTo(0.56).Within(0.05));
+        }
+
+        [UnityTest]
+        public IEnumerator SwordsmanBracesOneLateJButCanBeInterruptedEarlierOrTwice()
+        {
+            var enemy = MoveSwordsmanToFirstDeck(body.position.x + 0.90f);
+            var sword = enemy.GetComponent<SwordsmanSword>();
+            var light = new AttackHit(8f, Vector2.zero, HitReaction.Stagger, 0.2f);
+            yield return Until(() => enemy.State == SwordsmanState.Attack, "The first sword attack did not start.");
+            double interruptedAt = Time.fixedTimeAsDouble;
+            enemy.ReceiveHit(light);
+            Assert.That(enemy.State, Is.EqualTo(SwordsmanState.Hit));
+            Assert.That(enemy.Health, Is.EqualTo(77f));
+            yield return Until(() => sword.AttacksStarted == 2, "The sword remained idle after interruption.");
+            Assert.That(Time.fixedTimeAsDouble - interruptedAt, Is.EqualTo(0.32).Within(0.06));
+
+            Press(Key.J);
+            yield return Until(() => enemy.Health == 69f, "Luffy's J did not connect.");
+            Assert.That(enemy.State, Is.EqualTo(SwordsmanState.Attack));
+            Assert.That(enemy.GetComponent<SpriteRenderer>().color.g, Is.LessThan(0.8f));
+            enemy.ReceiveHit(light);
+            Assert.That(enemy.Health, Is.EqualTo(61f));
+            Assert.That(enemy.State, Is.EqualTo(SwordsmanState.Hit));
+            Assert.That(sword.IsActive, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordsmanStrongHitReleasesItsTurnToTheWaitingAlly()
+        {
+            var enemy = MoveSwordsmanToFirstDeck(body.position.x + 0.90f);
+            var ally = Swordsmen()[1];
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            yield return Until(() => enemy.State == SwordsmanState.Attack, "The first sword attack did not start.");
+            ally.GetComponent<Rigidbody2D>().position = new Vector2(body.position.x + 1.05f, -0.31f);
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(encounter.ActiveAttackers, Is.EqualTo(1));
+            double interruptedAt = Time.fixedTimeAsDouble;
+            enemy.ReceiveHit(new AttackHit(12f, Vector2.zero, HitReaction.Stagger, 0.25f));
+            Assert.That(enemy.State, Is.EqualTo(SwordsmanState.Hit));
+            Assert.That(enemy.Health, Is.EqualTo(73f));
+            Assert.That(encounter.ActiveAttackers, Is.Zero);
+            yield return Until(() => ally.State == SwordsmanState.Attack, "The waiting ally never received the turn.");
+            Assert.That(Time.fixedTimeAsDouble - interruptedAt, Is.GreaterThanOrEqualTo(0.21));
+            Assert.That(encounter.ActiveAttackers, Is.EqualTo(1));
+            Assert.That(enemy.GetComponent<SwordsmanSword>().AttacksStarted, Is.EqualTo(1));
+        }
+
         private static PirateSwordsman[] Swordsmen() =>
             Object.FindObjectsByType<PirateSwordsman>().OrderBy(pirate => pirate.ProgressId).ToArray();
 
@@ -1182,6 +1246,13 @@ namespace Game.Tests.PlayMode
             string enemyId = enemy.ProgressId;
             enemy.ReceiveHit(new AttackHit(999f, Vector2.zero, HitReaction.Stagger, 0f));
 
+            var brawler = Brawler();
+            string brawlerId = brawler.ProgressId;
+            var brawlerBody = brawler.GetComponent<Rigidbody2D>();
+            Vector2 brawlerSpawn = brawlerBody.position;
+            brawler.ReceiveHit(new AttackHit(20f, Vector2.zero, HitReaction.Stagger, 0.2f));
+            brawlerBody.position += Vector2.left;
+
             var camera = Camera.main;
             float initialSize = camera.orthographicSize;
             var fade = motor.GetComponent<DeathScreenFade>();
@@ -1193,6 +1264,11 @@ namespace Game.Tests.PlayMode
                 Assert.That(cinematic.Starts, Is.EqualTo(3 - i));
                 yield return Until(() => run.State.Phase == RunPhase.Playing, "An intermediate life did not respawn.");
                 yield return Until(() => !defense.IsInvulnerable && motor.IsGrounded, "Respawn protection did not end.");
+                Assert.That(Brawler(), Is.SameAs(brawler));
+                Assert.That(brawler.Health, Is.EqualTo(i == 2 ? 300f : 285f));
+                Assert.That(Vector2.Distance(brawlerBody.position, brawlerSpawn), Is.LessThan(0.08f));
+                if (i == 2)
+                    brawler.ReceiveHit(new AttackHit(15f, Vector2.zero, HitReaction.Stagger, 0f));
             }
 
             Defeat(defense);
@@ -1238,6 +1314,10 @@ namespace Game.Tests.PlayMode
             Assert.That(freshRun.GetComponent<LuffyDefense>().Health, Is.EqualTo(100f));
             Assert.That(freshRun.GetComponent<LuffyDefense>().Stamina, Is.EqualTo(100f));
             Assert.That(freshEnemy.Health, Is.EqualTo(85f));
+            Assert.That(Object.FindObjectsByType<PirateBrawler>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Brawler().Health, Is.EqualTo(320f));
+            yield return Until(() => freshRun.Progress.TryGetEnemy(brawlerId, out var brawlerRecord)
+                && brawlerRecord.State == EnemySpawnState.Spawned, "The restored brawler was not registered.");
             yield return Until(() => freshRun.Progress.TryGetEnemy(enemyId, out var record)
                 && record.State == EnemySpawnState.Spawned, "Restored pirate was not registered.");
             Assert.That(freshRun.Progress.IsWaveComplete(PrototypeEncounterProgress.DeckWave), Is.False);
@@ -1271,6 +1351,422 @@ namespace Game.Tests.PlayMode
             Assert.That(Vector2.Distance(body.position, restingPosition), Is.LessThan(0.01f));
             Assert.That(Vector3.Distance(sprite.transform.lossyScale, Vector3.one), Is.LessThan(0.001f));
         }
+
+        [UnityTest]
+        public IEnumerator BrawlerPunchesUseDistinctWindowsGuardAndNoFriendlyFire()
+        {
+            var defense = motor.GetComponent<LuffyDefense>();
+            var enemy = Brawler();
+            var hitbox = enemy.GetComponent<AttackHitbox>();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            encounter.transform.position = body.position;
+            enemyBody.position = new Vector2(body.position.x + 0.92f, -0.12f);
+            var ally = Swordsmen()[0];
+            Press(Key.LeftShift);
+            yield return Until(() => enemy.State == BrawlerState.AttackA, "PunchA did not start.");
+            float started = Time.time;
+            Assert.That(hitbox.IsActive, Is.False);
+            Assert.That(encounter.ActiveAttackers, Is.EqualTo(1));
+            foreach (var pirate in Swordsmen())
+                Assert.That(pirate.State, Is.Not.EqualTo(SwordsmanState.Attack));
+            ally.GetComponent<Rigidbody2D>().position = new Vector2(body.position.x + 0.46f, -0.31f);
+            float beforeA = defense.Health;
+
+            yield return Until(() => hitbox.IsActive, "PunchA never opened its hitbox.");
+            Assert.That(Time.time - started, Is.EqualTo(0.28f).Within(0.08f));
+            yield return Until(() => enemy.State == BrawlerState.Recovery, "PunchA did not recover.");
+            Assert.That(hitbox.IsActive, Is.False);
+            Assert.That(defense.LastImpact, Is.EqualTo(DefenseImpact.Blocked));
+            Assert.That(beforeA - defense.Health, Is.EqualTo(22.5f * 0.15f).Within(0.01f));
+            Assert.That(ally.Health, Is.EqualTo(85f));
+
+            // The mixed queue may grant the swordsman a turn while the brawler recovers.
+            yield return Until(() => ally.GetComponent<SwordsmanSword>().AttacksStarted > 0,
+                "The swordsman never received the next mixed turn.");
+            ally.ReturnToEncounterStart();
+            encounter.transform.position = body.position;
+            yield return Until(() => enemy.State == BrawlerState.AttackB, "PunchB did not start.");
+            started = Time.time;
+            Assert.That(hitbox.IsActive, Is.False);
+            float beforeB = defense.Health;
+            float playerX = body.position.x;
+            Press();
+            yield return Until(() => hitbox.IsActive, "PunchB never opened its hitbox.");
+            Assert.That(Time.time - started, Is.EqualTo(0.45f).Within(0.08f));
+            yield return Until(() => enemy.State == BrawlerState.Recovery, "PunchB did not recover.");
+            Assert.That(hitbox.IsActive, Is.False);
+            Assert.That(beforeB - defense.Health, Is.EqualTo(27f).Within(0.01f));
+            Assert.That(body.position.x, Is.LessThan(playerX - 0.5f));
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerChasesAndLandsOnReachablePlatform()
+        {
+            var enemy = Brawler();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            var planner = enemy.GetComponent<SwordsmanJumpPlanner>();
+            var hull = enemy.GetComponent<BoxCollider2D>();
+            foreach (var sword in Swordsmen())
+                sword.gameObject.SetActive(false);
+
+            body.position = new Vector2(12.9f, -0.31f);
+            enemyBody.position = new Vector2(10.4f, -0.12f);
+            yield return Until(() => enemy.State == BrawlerState.Chase && enemyBody.linearVelocityX > 1f,
+                "The brawler did not pursue.");
+            body.position = new Vector2(14.75f, 0.57f);
+            yield return Until(() => enemy.State == BrawlerState.Jump && enemyBody.linearVelocityY > 0,
+                "The brawler did not jump toward a reachable platform.");
+            yield return Until(() => enemy.State == BrawlerState.Land && planner.HasLanded,
+                "The brawler did not land.");
+            Assert.That(hull.bounds.min.y, Is.EqualTo(-0.35f).Within(0.035f));
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerStopsAtAnUnsupportedEdge()
+        {
+            var enemy = Brawler();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            var planner = enemy.GetComponent<SwordsmanJumpPlanner>();
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            encounter.transform.position = new Vector3(7f, 0f);
+            GameObject.Find("Central Deck").GetComponent<BoxCollider2D>().enabled = false;
+            enemyBody.position = new Vector2(6.1f, -0.12f);
+            body.position = new Vector2(9.5f, -0.31f);
+            body.bodyType = RigidbodyType2D.Kinematic;
+            yield return new WaitForSeconds(0.9f);
+            Assert.That(enemy.GetComponent<SwordsmanMotor>().Supported, Is.True);
+            Assert.That(enemyBody.position.x, Is.GreaterThan(6.2f).And.LessThan(7.5f));
+            Assert.That(planner.JumpsStarted, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerGetUpKeepsWorldSupportUntilIdle()
+        {
+            var enemy = Brawler();
+            var visual = enemy.GetComponent<SpriteRenderer>();
+            var hull = enemy.GetComponent<BoxCollider2D>();
+            var planner = enemy.GetComponent<SwordsmanJumpPlanner>();
+            yield return Until(() => planner.HasLanded, "Brawler never reached the deck.");
+            Vector2 position = enemy.GetComponent<Rigidbody2D>().position;
+            float floor = hull.bounds.min.y;
+            enemy.ReceiveHit(new AttackHit(16f, Vector2.zero, HitReaction.Knockdown, 0.3f));
+            yield return Until(() => enemy.State == BrawlerState.GetUp, "Brawler did not enter GetUp.");
+            yield return Until(() => visual.sprite.name == "GetUp_02", "Brawler skipped the braced hands.");
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.GetUp));
+            yield return Until(() => visual.sprite.name == "GetUp_06", "Brawler skipped the rise.");
+            yield return Until(() => enemy.State == BrawlerState.Idle && visual.sprite.name.StartsWith("Idle_"),
+                "GetUp did not return to combat idle.");
+            Assert.That(hull.bounds.min.y, Is.EqualTo(floor).Within(0.01f));
+            Assert.That(Vector2.Distance(enemy.GetComponent<Rigidbody2D>().position, position), Is.LessThan(0.01f));
+            Assert.That(visual.transform.lossyScale, Is.EqualTo(Vector3.one));
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerLethalHitPlaysFlinchAndFreezesTheLastDeathPose()
+        {
+            var enemy = Brawler();
+            var visual = enemy.GetComponent<SpriteRenderer>();
+            var animator = enemy.GetComponent<Animator>();
+            var hitbox = enemy.GetComponent<AttackHitbox>();
+            enemy.ReceiveHit(new AttackHit(8f, Vector2.zero, HitReaction.Stagger, 0.3f));
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Hit));
+            yield return Until(() => visual.sprite.name == "Hit_01", "The ordinary hit was never shown.");
+            enemy.ReceiveHit(new AttackHit(999f, Vector2.zero, HitReaction.Stagger, 0f));
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Defeated));
+            Assert.That(hitbox.IsActive || enemy.CanReceiveDamage, Is.False);
+            yield return Until(() => visual.sprite.name == "Hit_05", "The lethal reaction was never shown.");
+            yield return Until(() => visual.sprite.name == "GetUp_02", "The fall skipped the braced contact.");
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Defeated));
+            yield return Until(() => visual.sprite.name == "Death_06" && animator.speed == 0f,
+                "Dead idle did not hold the final painted pose.");
+            yield return new WaitForSeconds(0.3f);
+            Assert.That(visual.sprite.name, Is.EqualTo("Death_06"));
+            Assert.That(visual.color.a, Is.EqualTo(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerDefeatedWhileProneStaysDown()
+        {
+            var enemy = Brawler();
+            var visual = enemy.GetComponent<SpriteRenderer>();
+            enemy.ReceiveHit(new AttackHit(16f, Vector2.zero, HitReaction.Knockdown, 0.3f));
+            yield return Until(() => visual.sprite.name == "Knockdown_06", "The knockdown did not reach its prone pose.");
+            enemy.ReceiveHit(new AttackHit(999f, Vector2.zero, HitReaction.Stagger, 0f));
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Defeated));
+            yield return Until(() => visual.sprite.name.StartsWith("Death_"), "No defeat pose was shown.");
+            Assert.That(visual.sprite.name, Is.EqualTo("Death_05").Or.EqualTo("Death_06"));
+            yield return new WaitForSeconds(0.45f);
+            Assert.That(visual.sprite.name, Is.EqualTo("Death_06"));
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Defeated));
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerTakesDamageWhileDownAndSignalsDefeatBeforeFading()
+        {
+            var enemy = Brawler();
+            var run = motor.GetComponent<PrototypeRun>();
+            string id = enemy.ProgressId;
+            var hitbox = enemy.GetComponent<AttackHitbox>();
+            enemy.ReceiveHit(new AttackHit(16f, Vector2.right, HitReaction.Knockdown, 0.3f));
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Knockdown));
+            Assert.That(hitbox.IsActive, Is.False);
+            enemy.ReceiveHit(new AttackHit(12f, Vector2.zero, HitReaction.Stagger, 0.2f));
+            Assert.That(enemy.Health, Is.EqualTo(292f));
+            yield return Until(() => enemy.State == BrawlerState.GetUp, "The living brawler never got up.");
+
+            int drops = 0;
+            enemy.DefeatedOnGround += _ => drops++;
+            var visual = enemy.GetComponent<SpriteRenderer>();
+            enemy.ReceiveHit(new AttackHit(999f, Vector2.zero, HitReaction.Stagger, 0f));
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Defeated));
+            Assert.That(enemy.CanReceiveDamage || hitbox.IsActive, Is.False);
+            yield return Until(() => drops == 1, "Grounded defeat never signaled.");
+            float settled = Time.time;
+            yield return Until(() => visual.color.a < 1f, "The defeated brawler did not fade.");
+            Assert.That(Time.time - settled, Is.EqualTo(2f).Within(0.1f));
+            yield return Until(() => enemy == null, "The defeated brawler did not disappear.");
+            Assert.That(Time.time - settled, Is.EqualTo(2.5f).Within(0.1f));
+            Assert.That(drops, Is.EqualTo(1));
+            Assert.That(run.Progress.TryGetEnemy(id, out var record) && record.State == EnemySpawnState.Defeated, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator PlayerComboInterruptsTheBrawlerAndKnocksItDown()
+        {
+            var enemy = Brawler();
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            encounter.transform.position = body.position;
+            enemy.GetComponent<Rigidbody2D>().position = new Vector2(body.position.x + 1.43f, -0.12f);
+            yield return Until(() => enemy.State == BrawlerState.AttackB, "The brawler never prepared its punch.");
+
+            Press(Key.J);
+            yield return Until(() => enemy.Health == 312f, "Luffy's punch did not hit the brawler.");
+            Assert.That(enemy.GetComponent<AttackHitbox>().IsActive, Is.False);
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.AttackB));
+            Assert.That(encounter.ActiveAttackers, Is.EqualTo(1));
+            Assert.That(enemy.GetComponent<SpriteRenderer>().color.g, Is.LessThan(0.8f));
+            Press(Key.K);
+            yield return Until(() => enemy.Health == 300f, "Luffy's kick did not hit the brawler.");
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Hit));
+            Assert.That(encounter.ActiveAttackers, Is.Zero);
+            Press();
+            var combat = motor.GetComponent<LuffyCombat>();
+            yield return Until(() => !combat.IsAttacking, "The kick did not finish.");
+            Press(Key.K);
+            yield return Until(() => enemy.State == BrawlerState.Knockdown, "Luffy's sweep did not knock it down.");
+            Assert.That(enemy.Health, Is.EqualTo(284f));
+            yield return Until(() => enemy.State == BrawlerState.GetUp, "The swept pirate did not get up.");
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerUsesRecoveryBeforeStartingTheNextAvailablePunch()
+        {
+            var enemy = Brawler();
+            enemy.GetComponent<Rigidbody2D>().position = new Vector2(body.position.x + 0.92f, -0.12f);
+            Press(Key.LeftShift);
+
+            yield return Until(() => enemy.State == BrawlerState.AttackA, "PunchA did not start on entering range.");
+            Assert.That(enemy.AttacksStarted, Is.EqualTo(1));
+            yield return Until(() => enemy.State == BrawlerState.Recovery, "PunchA did not recover.");
+            float recovery = Time.time;
+            yield return Until(() => enemy.State == BrawlerState.AttackB, "PunchB did not start after recovery.");
+            Assert.That(Time.time - recovery, Is.EqualTo(0.34f).Within(0.06f));
+            Assert.That(enemy.AttacksStarted, Is.EqualTo(2));
+
+            yield return Until(() => enemy.State == BrawlerState.Recovery, "PunchB did not recover.");
+            recovery = Time.time;
+            yield return Until(() => enemy.State == BrawlerState.AttackA, "PunchA did not resume after PunchB.");
+            Assert.That(Time.time - recovery, Is.EqualTo(0.53f).Within(0.06f));
+            Assert.That(enemy.AttacksStarted, Is.EqualTo(3));
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerWindupResistanceIsSpentOnceAndNeverStopsAKnockdown()
+        {
+            var enemy = Brawler();
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            var hitbox = enemy.GetComponent<AttackHitbox>();
+            enemy.GetComponent<Rigidbody2D>().position = new Vector2(body.position.x + 0.92f, -0.12f);
+            yield return Until(() => enemy.State == BrawlerState.AttackA, "PunchA did not start.");
+            var light = new AttackHit(8f, Vector2.zero, HitReaction.Stagger, 0.2f);
+
+            enemy.ReceiveHit(light);
+            Assert.That(enemy.Health, Is.EqualTo(312f));
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.AttackA));
+            Assert.That(encounter.ActiveAttackers, Is.EqualTo(1));
+            enemy.ReceiveHit(light);
+            Assert.That(enemy.Health, Is.EqualTo(304f));
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Hit));
+            Assert.That(encounter.ActiveAttackers, Is.Zero);
+
+            yield return Until(() => enemy.State == BrawlerState.AttackB, "The brawler never retried after the stagger.");
+            enemy.ReceiveHit(new AttackHit(8f, Vector2.zero, HitReaction.Knockdown, 0.3f));
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Knockdown));
+            Assert.That(enemy.Health, Is.EqualTo(296f));
+            Assert.That(encounter.ActiveAttackers, Is.Zero);
+            Assert.That(hitbox.IsActive, Is.False);
+            yield return Until(() => enemy.State == BrawlerState.GetUp, "The brawler did not recover from the knockdown.");
+        }
+
+        [UnityTest]
+        public IEnumerator ReflectedBulletCanDamageTheBrawler()
+        {
+            var enemy = Brawler();
+            enemy.GetComponent<Rigidbody2D>().position = new Vector2(1.1f, -0.12f);
+            Object.FindAnyObjectByType<TrainingTarget>().GetComponent<BoxCollider2D>().enabled = false;
+            var shooter = Object.FindAnyObjectByType<TrainingPirate>();
+            var defense = motor.GetComponent<LuffyDefense>();
+            Press(Key.LeftShift);
+            yield return Until(() => defense.IsGuarding, "The guard did not start.");
+            var bullet = FireFromShooter();
+            yield return Until(() => bullet != null && bullet.Team == CombatTeam.Player, "The shot did not reflect.");
+            Assert.That(bullet.SelectedTarget, Is.SameAs(enemy));
+            yield return Until(() => enemy.Health == 305f, "The reflected shot did not damage the brawler.");
+            Assert.That(shooter.HitCount, Is.Zero);
+        }
+
+
+        [UnityTest]
+        public IEnumerator BrawlerChainsBothTrialPlatformsFromItsSceneSpawnAndReturnsToTheDeck()
+        {
+            var enemy = Brawler();
+            var hull = enemy.GetComponent<BoxCollider2D>();
+            var planner = enemy.GetComponent<SwordsmanJumpPlanner>();
+            yield return Until(() => planner.HasLanded, "The brawler spawned without support.");
+            Assert.That(hull.bounds.min.y, Is.EqualTo(-1.15f).Within(0.035f));
+            var deck = GameObject.Find("Far Deck").GetComponent<BoxCollider2D>();
+            Assert.That(hull.Distance(deck).distance, Is.GreaterThanOrEqualTo(-0.01f));
+
+            body.position = new Vector2(34.1f, 1.59f);
+            yield return Until(() => enemy.State == BrawlerState.Land && hull.bounds.min.y > -0.4f,
+                "The brawler did not reach the first trial step.");
+            Assert.That(hull.bounds.min.y, Is.EqualTo(-0.30f).Within(0.035f));
+            yield return Until(() => enemy.State == BrawlerState.Land && hull.bounds.min.y > 0.6f,
+                "The brawler did not reach the upper trial step.");
+            Assert.That(planner.JumpsStarted, Is.EqualTo(2));
+            float upperTargetX = enemy.transform.position.x < 34f ? 34.9f : 33.1f;
+            body.position = new Vector2(upperTargetX, 1.59f);
+            yield return Until(() => enemy.AttacksStarted > 0, "The brawler did not resume its pursuit after landing.");
+
+            body.position = new Vector2(28.2f, -0.31f);
+            yield return Until(() => enemy.State == BrawlerState.Land && hull.bounds.min.y < 0f,
+                "The brawler did not descend to the lower trial step.");
+            yield return Until(() => enemy.State == BrawlerState.Land && hull.bounds.min.y < -1f,
+                "The brawler did not return to the trial deck.");
+            Assert.That(planner.JumpsStarted, Is.EqualTo(4));
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerRecognizesTheBlockedPocketUnderTheOriginalUpperPlatform()
+        {
+            var enemy = Brawler();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            var planner = enemy.GetComponent<SwordsmanJumpPlanner>();
+            enemyBody.position = new Vector2(21.1f, -0.12f);
+            body.position = new Vector2(21.5f, 2.17f);
+            yield return new WaitForSeconds(0.6f);
+            body.position = new Vector2(20.3f, 2.17f);
+            yield return new WaitForSeconds(0.6f);
+            Assert.That(planner.JumpsStarted, Is.Zero);
+            Assert.That(enemy.GetComponent<SwordsmanMotor>().Supported, Is.True);
+            Assert.That(enemyBody.position.x, Is.EqualTo(21.1f).Within(0.06f));
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Idle));
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerPursuesFromBothSidesAndKeepsFacingNearTheCenterAfterHit()
+        {
+            var enemy = Brawler();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            var visual = enemy.GetComponent<SpriteRenderer>();
+            enemyBody.position = new Vector2(2f, -0.12f);
+            body.position = new Vector2(4.7f, -0.31f);
+            yield return Until(() => enemy.State == BrawlerState.Chase && enemyBody.linearVelocityX > 0f && !visual.flipX,
+                "The brawler did not pursue to its right.");
+
+            body.position = new Vector2(-0.7f, -0.31f);
+            yield return Until(() => enemy.State == BrawlerState.Chase && enemyBody.linearVelocityX < 0f && visual.flipX,
+                "The brawler did not resume the chase to its left.");
+
+            enemy.ReceiveHit(new AttackHit(8f, Vector2.zero, HitReaction.Stagger, 0.3f));
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Hit));
+            body.position = enemyBody.position + new Vector2(0.07f, -0.19f);
+            yield return new WaitForSeconds(0.28f);
+            Assert.That(visual.flipX, Is.True);
+            body.position = new Vector2(4.7f, -0.31f);
+            yield return Until(() => enemy.State == BrawlerState.Chase && enemyBody.linearVelocityX > 0f && !visual.flipX,
+                "The brawler did not reacquire the other side after taking damage.");
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerAcquiresWithinItsRadiusOutsideTheSwordsmanActivationCircle()
+        {
+            var enemy = Brawler();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            enemyBody.position = new Vector2(20.9f, 2.28f);
+            body.position = new Vector2(23.4f, 2.17f);
+            Assert.That(Object.FindAnyObjectByType<SwordsmanEncounter>().IsActiveFor(body.position), Is.False);
+            yield return Until(() => enemy.State == BrawlerState.Chase && enemyBody.linearVelocityX > 0f,
+                "The swordsman activation radius clipped the brawler's local detection.");
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerWalksOutFromUnderAnOverhangAndJumpsToLuffy()
+        {
+            var enemy = Brawler();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            var planner = enemy.GetComponent<SwordsmanJumpPlanner>();
+            var hull = enemy.GetComponent<BoxCollider2D>();
+            CreateBrawlerTestPlatform(new Vector2(2f, 1.13f), new Vector2(1.85f, 0.24f));
+            CreateBrawlerTestPlatform(new Vector2(5.5f, -0.42f), new Vector2(1.9f, 0.14f));
+            enemyBody.position = new Vector2(2f, -0.12f);
+            body.position = new Vector2(2f, 2.20f);
+            yield return Until(() => enemy.State == BrawlerState.Chase && Mathf.Abs(enemyBody.position.x - 2f) > 0.5f,
+                "The brawler did not seek a takeoff point beside the solid platform.");
+            yield return Until(() => enemy.State == BrawlerState.Land && hull.bounds.min.y > 1.2f,
+                "The brawler did not land on Luffy's platform.");
+            Assert.That(planner.JumpsStarted, Is.EqualTo(2));
+        }
+
+        [UnityTest]
+        public IEnumerator BrawlerFollowsToALowerSurfaceThenStopsAtAnImpossiblePlatform()
+        {
+            var enemy = Brawler();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            var planner = enemy.GetComponent<SwordsmanJumpPlanner>();
+            var hull = enemy.GetComponent<BoxCollider2D>();
+            CreateBrawlerTestPlatform(new Vector2(1.5f, -0.42f), new Vector2(2f, 0.14f));
+            enemyBody.position = new Vector2(1.5f, 0.68f);
+            body.position = new Vector2(4.5f, -0.31f);
+            yield return Until(() => enemy.State == BrawlerState.Land && hull.bounds.min.y < -1f,
+                "The brawler did not follow Luffy down.");
+            Assert.That(planner.JumpsStarted, Is.EqualTo(1));
+
+            float x = enemyBody.position.x;
+            CreateBrawlerTestPlatform(new Vector2(x, 2.1f), new Vector2(2f, 0.2f));
+            body.position = new Vector2(x, 3.15f);
+            yield return new WaitForSeconds(0.8f);
+            Assert.That(enemy.State, Is.EqualTo(BrawlerState.Idle));
+            Assert.That(planner.JumpsStarted, Is.EqualTo(1));
+            Assert.That(enemy.GetComponent<SwordsmanMotor>().Supported, Is.True);
+            Assert.That(enemyBody.position.x, Is.EqualTo(x).Within(0.06f));
+
+            body.position = new Vector2(x + 2f, -0.31f);
+            yield return Until(() => enemy.State == BrawlerState.Chase && enemyBody.linearVelocityX > 0f,
+                "The brawler stayed blocked after Luffy returned to the same level.");
+        }
+
+        private static void CreateBrawlerTestPlatform(Vector2 center, Vector2 size)
+        {
+            var platform = new GameObject("Brawler navigation test platform");
+            platform.transform.position = center;
+            platform.AddComponent<BoxCollider2D>().size = size;
+        }
+
+
+        private static PirateBrawler Brawler() => Object.FindAnyObjectByType<PirateBrawler>();
+
 
         private static void Defeat(LuffyDefense defense) =>
             defense.ReceiveHit(new AttackHit(300f, Vector2.zero, HitReaction.Stagger, 0f));

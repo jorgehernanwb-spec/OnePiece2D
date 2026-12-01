@@ -5,14 +5,14 @@ namespace Game.Enemies
 {
     public sealed class SwordsmanEncounter : MonoBehaviour
     {
-        [SerializeField] private PirateSwordsman[] members;
+        [SerializeField] private EncounterPirate[] members;
         [SerializeField, Min(1)] private int maximumAttackers = 1;
         [SerializeField, Min(0f)] private float attackInterval = 0.22f;
         [SerializeField, Min(0f)] private float desiredSeparation = 0.85f;
         [SerializeField, Min(0f)] private float approachDistance = 2.2f;
         [SerializeField, Min(0.1f)] private float activationRadius = 9f;
 
-        private readonly AttackTurnQueue<PirateSwordsman> turns = new();
+        private readonly AttackTurnQueue<EncounterPirate> turns = new();
         private PrototypeMovementBounds playerBounds;
         private PrototypeRun run;
 
@@ -43,13 +43,13 @@ namespace Game.Enemies
         public bool IsActiveFor(Vector2 target) =>
             (target - (Vector2)transform.position).sqrMagnitude <= activationRadius * activationRadius;
 
-        public bool TryAttack(PirateSwordsman member, double now) =>
+        public bool TryAttack(EncounterPirate member, double now) =>
             turns.TryAcquire(member, now, maximumAttackers);
 
-        public void Release(PirateSwordsman member) =>
+        public void Release(EncounterPirate member) =>
             turns.Release(member, Time.timeAsDouble, attackInterval);
 
-        public float ApproachSpeed(PirateSwordsman member, Vector2 position, Vector2 delta)
+        public float ApproachSpeed(EncounterPirate member, Vector2 position, Vector2 delta)
         {
             if (Mathf.Abs(delta.x) > approachDistance)
                 return 1f;

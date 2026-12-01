@@ -72,15 +72,31 @@ namespace Game.Tests.EditMode
             Assert.That(SwordsmanJumpPlanner.DescendingTime(8.5f, 19.62f, 2f), Is.Zero);
         }
 
-        [TestCase(1f / 6f, false)]
-        [TestCase(2f / 6f, true)]
-        [TestCase(3f / 6f, true)]
-        [TestCase(4f / 6f, false)]
-        public void SwordImpactCoversOnlyTheTwoActiveFrames(float time, bool active)
+        [Test]
+        public void SwordImpactMatchesTheTwoActiveFramesOfThePrefabClip()
         {
-            var definition = new AttackDefinition(0.6f, 2f / 6f, 4f / 6f, Vector2.zero, Vector2.one,
-                18f, Vector2.zero, HitReaction.Stagger, 0f);
-            Assert.That(definition.IsImpact(time), Is.EqualTo(active));
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/PirateSwordsman.prefab");
+            var config = new SerializedObject(prefab.GetComponent<SwordsmanSword>());
+            var swing = config.FindProperty("horizontal");
+            float length = swing.FindPropertyRelative("duration").floatValue;
+            float impactStart = length * swing.FindPropertyRelative("impactStart").floatValue;
+            float impactEnd = length * swing.FindPropertyRelative("impactEnd").floatValue;
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/_Game/Animations/PirateSwordsman/Attack.anim");
+
+            Assert.That(length, Is.EqualTo(0.56f).Within(0.001f));
+            Assert.That(clip.length, Is.EqualTo(length).Within(0.001f));
+            var bindings = AnimationUtility.GetObjectReferenceCurveBindings(clip);
+            Assert.That(bindings, Has.Length.EqualTo(1));
+            var frames = AnimationUtility.GetObjectReferenceCurve(clip, bindings[0]);
+            Assert.That(frames, Has.Length.EqualTo(6));
+            Assert.That(impactStart, Is.EqualTo(0.16f).Within(0.001f));
+            Assert.That(impactEnd, Is.EqualTo(0.36f).Within(0.001f));
+            Assert.That(frames[2].time, Is.EqualTo(impactStart).Within(0.001f));
+            Assert.That(frames[3].time, Is.GreaterThan(impactStart).And.LessThan(impactEnd));
+            Assert.That(frames[4].time, Is.EqualTo(impactEnd).Within(0.001f));
+            Assert.That(config.FindProperty("recovery").floatValue, Is.EqualTo(0.56f));
+            Assert.That(config.FindProperty("interruptedRecovery").floatValue, Is.EqualTo(0.32f));
+            Assert.That(config.FindProperty("lateWindupBrace").floatValue, Is.EqualTo(0.08f));
         }
     }
 }

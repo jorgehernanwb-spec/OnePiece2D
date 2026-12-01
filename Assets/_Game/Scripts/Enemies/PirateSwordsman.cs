@@ -1,5 +1,4 @@
-﻿using System;
-using Game.Combat;
+﻿using Game.Combat;
 using UnityEngine;
 
 namespace Game.Enemies
@@ -7,9 +6,8 @@ namespace Game.Enemies
     public enum SwordsmanState { Idle, Chase, Attack, Hit, Knockback, Knockdown, GetUp, Defeated, Jump }
 
     [RequireComponent(typeof(SwordsmanMotor), typeof(SwordsmanSword), typeof(SwordsmanPresentation))]
-    public sealed class PirateSwordsman : DamageReceiver
+    public sealed class PirateSwordsman : EncounterPirate
     {
-        [SerializeField, Min(1)] private float maximumHealth = 85f;
         [SerializeField, Min(0.1f)] private float detectionRange = 5f;
         [SerializeField, Min(0.1f)] private float attackRange = 1.13f;
         [SerializeField, Min(0)] private float attackHeightTolerance = 0.65f;
@@ -21,11 +19,6 @@ namespace Game.Enemies
         [SerializeField] private float removalBelowY = -7f;
         [SerializeField] private bool elasticKickKnocksDown = true;
 
-        [SerializeField] private string progressId;
-        private PrototypeRun run;
-        private SwordsmanEncounter encounter;
-        private Vector2 encounterStart;
-        private SwordsmanMotor motor;
         private SwordsmanSword sword;
         private SwordsmanPresentation presentation;
         private LuffyDefense target;
@@ -36,35 +29,21 @@ namespace Game.Enemies
         private float stateDuration;
         private float reactionVelocity;
 
-        public override CombatTeam Team => CombatTeam.Pirate;
-        public override bool CanReceiveDamage => base.CanReceiveDamage && State != SwordsmanState.Defeated;
         public SwordsmanState State { get; private set; }
-        public float Health { get; private set; }
-        public string ProgressId => progressId;
-        public int Facing => motor.Facing;
-        public event Action<Vector2> DefeatedOnGround;
 
-        private void Awake()
+        protected override void Awake()
         {
-            motor = GetComponent<SwordsmanMotor>();
+            base.Awake();
             sword = GetComponent<SwordsmanSword>();
             presentation = GetComponent<SwordsmanPresentation>();
             jump = GetComponent<SwordsmanJumpPlanner>();
-            Health = maximumHealth;
         }
 
-        private void Start()
+        protected override void Start()
         {
-            encounterStart = motor.Position;
-            run = FindAnyObjectByType<PrototypeRun>();
-            if (string.IsNullOrEmpty(progressId))
-                progressId = Guid.NewGuid().ToString("N");
-            if (run != null && !run.Progress.RegisterSpawn(progressId, Health))
-            {
-                gameObject.SetActive(false);
-                Destroy(gameObject);
+            base.Start();
+            if (!isActiveAndEnabled)
                 return;
-            }
 
             target = FindAnyObjectByType<LuffyDefense>();
             if (target != null)
@@ -74,19 +53,7 @@ namespace Game.Enemies
             }
         }
 
-        public void BindEncounter(SwordsmanEncounter owner) => encounter = owner;
-
-        public void ReturnToEncounterStart()
-        {
-            if (!CanReceiveDamage)
-                return;
-
-            SetState(SwordsmanState.Idle);
-            encounter?.Release(this);
-            motor.ReturnTo(encounterStart);
-        }
-
-        private void OnDisable() => encounter?.Release(this);
+        protected override void ResetAction() => SetState(SwordsmanState.Idle);
 
         private void FixedUpdate()
         {
@@ -128,7 +95,11 @@ namespace Game.Enemies
                     if (elapsed < stateDuration)
                         motor.React(reactionVelocity);
                     else
+                    {
+                        motor.Stop();
                         SetState(SwordsmanState.Idle);
+                        UpdateAwareness(now);
+                    }
                     break;
                 case SwordsmanState.Knockdown:
                     motor.React(elapsed < fallDuration ? reactionVelocity : 0f);
@@ -152,8 +123,7 @@ namespace Game.Enemies
             if (!CanReceiveDamage)
                 return;
 
-            Health = Mathf.Max(0f, Health - hit.Damage);
-            run?.Progress.RecordHealth(progressId, Health);
+            ApplyDamage(hit.Damage);
             if (Health == 0f)
             {
                 motor.Stop();
@@ -170,6 +140,19 @@ namespace Game.Enemies
                 return;
 
             float duration = Mathf.Max(0.08f, hit.ReactionDuration);
+            if (State == SwordsmanState.Attack)
+            {
+                double now = Time.timeAsDouble;
+                float elapsed = (float)(now - enteredAt);
+                if (!knockdown && sword.TryBrace(hit, elapsed))
+                {
+                    presentation.FlashImpact();
+                    return;
+                }
+
+                sword.Interrupt(now, elapsed);
+            }
+
             reactionVelocity = hit.Push.x / (knockdown ? fallDuration : duration);
             if (knockdown)
                 SetState(SwordsmanState.Knockdown, fallDuration + knockdownHold);
@@ -260,8 +243,7 @@ namespace Game.Enemies
             if (settledAt < 0)
             {
                 settledAt = now;
-                DefeatedOnGround?.Invoke((Vector2)GetComponent<BoxCollider2D>().bounds.center
-                    + Vector2.down * GetComponent<BoxCollider2D>().bounds.extents.y);
+                NotifyDefeatedOnGround();
             }
 
             float fading = (float)(now - settledAt) - defeatedHold;
