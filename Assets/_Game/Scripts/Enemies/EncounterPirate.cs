@@ -15,6 +15,8 @@ namespace Game.Enemies
         protected SwordsmanEncounter encounter;
         protected SwordsmanMotor motor;
 
+        internal virtual bool IgnoreEncounterBodyCollisions => true;
+
         public override CombatTeam Team => CombatTeam.Pirate;
         public override bool CanReceiveDamage => base.CanReceiveDamage && Health > 0f;
         public float MaximumHealth => maximumHealth;

@@ -5,6 +5,8 @@ namespace Game.Combat
 {
     public sealed class CombatProjectile : MonoBehaviour
     {
+        public const float Radius = 0.045f;
+
         private readonly List<RaycastHit2D> hits = new();
         private readonly List<RaycastHit2D> sightHits = new();
         private readonly List<Collider2D> candidates = new();
@@ -24,6 +26,22 @@ namespace Game.Combat
         public DamageReceiver Owner => owner;
         public DamageReceiver SelectedTarget { get; private set; }
         public bool Consumed { get; private set; }
+
+        public static CombatProjectile Spawn(string name, DamageReceiver source, Vector2 origin, Vector2 heading,
+            float speed, float range, float damage, float reflectionRange, LayerMask terrain, Sprite sprite)
+        {
+            var bullet = new GameObject(name);
+            bullet.transform.position = origin;
+            var renderer = bullet.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.drawMode = SpriteDrawMode.Sliced;
+            renderer.size = new Vector2(0.12f, 0.08f);
+            renderer.sortingOrder = 2;
+            renderer.color = new Color(1f, 0.79f, 0.25f);
+            var projectile = bullet.AddComponent<CombatProjectile>();
+            projectile.Initialize(source, heading, speed, range, damage, reflectionRange, terrain, renderer);
+            return projectile;
+        }
 
         public void Initialize(DamageReceiver source, Vector2 heading, float travelSpeed,
             float range, float hitDamage, float targetRange, LayerMask terrain, SpriteRenderer renderer)
@@ -50,7 +68,7 @@ namespace Game.Combat
             Vector2 start = transform.position;
             float step = Mathf.Min(remaining, speed * Time.fixedDeltaTime);
             var filter = new ContactFilter2D { useTriggers = true };
-            Physics2D.CircleCast(start, 0.045f, direction, filter, hits, step);
+            Physics2D.CircleCast(start, Radius, direction, filter, hits, step);
             hits.Sort((left, right) => left.distance.CompareTo(right.distance));
             foreach (var hit in hits)
             {
@@ -130,7 +148,7 @@ namespace Game.Combat
         {
             var filter = new ContactFilter2D { useTriggers = false };
             filter.SetLayerMask(surfaceLayers);
-            Physics2D.CircleCast(start, 0.045f, delta.normalized, filter, sightHits, delta.magnitude);
+            Physics2D.CircleCast(start, Radius, delta.normalized, filter, sightHits, delta.magnitude);
             foreach (var hit in sightHits)
                 if (IsSurface(hit.collider) && hit.collider.GetComponentInParent<DamageReceiver>() == null)
                     return false;

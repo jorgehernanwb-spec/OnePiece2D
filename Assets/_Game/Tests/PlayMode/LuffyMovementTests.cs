@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Linq;
 using Game.Combat;
 using Game.Enemies;
@@ -1246,6 +1246,12 @@ namespace Game.Tests.PlayMode
             string enemyId = enemy.ProgressId;
             enemy.ReceiveHit(new AttackHit(999f, Vector2.zero, HitReaction.Stagger, 0f));
 
+            var gunner = Object.FindAnyObjectByType<PirateGunner>();
+            string gunnerId = gunner.ProgressId;
+            var gunnerBody = gunner.GetComponent<Rigidbody2D>();
+            Vector2 gunnerSpawn = gunnerBody.position;
+            gunner.ReceiveHit(new AttackHit(9f, Vector2.zero, HitReaction.Stagger, 0.1f));
+            gunnerBody.position += Vector2.right;
             var brawler = Brawler();
             string brawlerId = brawler.ProgressId;
             var brawlerBody = brawler.GetComponent<Rigidbody2D>();
@@ -1264,6 +1270,18 @@ namespace Game.Tests.PlayMode
                 Assert.That(cinematic.Starts, Is.EqualTo(3 - i));
                 yield return Until(() => run.State.Phase == RunPhase.Playing, "An intermediate life did not respawn.");
                 yield return Until(() => !defense.IsInvulnerable && motor.IsGrounded, "Respawn protection did not end.");
+                if (i == 2)
+                {
+                    Assert.That(Object.FindAnyObjectByType<PirateGunner>(), Is.SameAs(gunner));
+                    Assert.That(gunner.Health, Is.EqualTo(91f));
+                    Assert.That(Vector2.Distance(gunnerBody.position, gunnerSpawn), Is.LessThan(0.08f));
+                    gunner.ReceiveHit(new AttackHit(999f, Vector2.zero, HitReaction.Stagger, 0f));
+                }
+                else
+                {
+                    yield return Until(() => gunner == null, "The defeated gunner returned on life loss.");
+                    Assert.That(run.Progress.TryGetEnemy(gunnerId, out var record) && record.State == EnemySpawnState.Defeated, Is.True);
+                }
                 Assert.That(Brawler(), Is.SameAs(brawler));
                 Assert.That(brawler.Health, Is.EqualTo(i == 2 ? 300f : 285f));
                 Assert.That(Vector2.Distance(brawlerBody.position, brawlerSpawn), Is.LessThan(0.08f));
@@ -1316,6 +1334,10 @@ namespace Game.Tests.PlayMode
             Assert.That(freshEnemy.Health, Is.EqualTo(85f));
             Assert.That(Object.FindObjectsByType<PirateBrawler>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
             Assert.That(Brawler().Health, Is.EqualTo(320f));
+            var restoredGunner = Object.FindAnyObjectByType<PirateGunner>();
+            Assert.That(restoredGunner.ProgressId, Is.EqualTo(gunnerId));
+            Assert.That(restoredGunner.Health, Is.EqualTo(100f));
+            Assert.That(Object.FindObjectsByType<PirateGunner>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
             yield return Until(() => freshRun.Progress.TryGetEnemy(brawlerId, out var brawlerRecord)
                 && brawlerRecord.State == EnemySpawnState.Spawned, "The restored brawler was not registered.");
             yield return Until(() => freshRun.Progress.TryGetEnemy(enemyId, out var record)
@@ -1764,6 +1786,421 @@ namespace Game.Tests.PlayMode
             platform.AddComponent<BoxCollider2D>().size = size;
         }
 
+
+        [UnityTest]
+        public IEnumerator GunnerAimsThenFiresOneBulletAndReloads()
+        {
+            var gunner = PlaceGunner(3.2f);
+            var defense = motor.GetComponent<LuffyDefense>();
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            yield return Until(() => gunner.State == GunnerState.Aim, "Gunner did not acquire Luffy to its left.");
+            int reflectionEvents = 0;
+            defense.BulletReflected += () => reflectionEvents++;
+            Assert.That(gunner.Facing, Is.EqualTo(-1));
+            float aim = Time.time;
+            Assert.That(encounter.ActiveAttackers, Is.EqualTo(1));
+            yield return Until(() => gunner.State == GunnerState.Shoot, "Gunner did not finish aiming.");
+            Assert.That(Time.time - aim, Is.EqualTo(0.45f).Within(0.06f));
+            yield return Until(() => gunner.ShotsFired == 1, "No bullet was fired.");
+            var bullet = Object.FindAnyObjectByType<CombatProjectile>();
+            Assert.That(bullet, Is.Not.Null);
+            Assert.That(bullet.Owner, Is.SameAs(gunner));
+            Assert.That(bullet.Team, Is.EqualTo(CombatTeam.Pirate));
+            Assert.That(Vector2.Distance(bullet.transform.position, gunner.MuzzlePosition), Is.LessThan(0.30f));
+            Assert.That(gunner.MuzzlePosition.x, Is.LessThan(gunner.transform.position.x));
+            Assert.That(encounter.ActiveAttackers, Is.Zero);
+            yield return Until(() => gunner.State == GunnerState.Reload, "Gunner never reloaded.");
+            float reload = Time.time;
+            yield return Until(() => defense.Health == 88f, "The first bullet did not deal 12 HP.");
+            Assert.That(gunner.ShotsFired, Is.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<CombatProjectile>(FindObjectsSortMode.None), Is.Empty);
+            yield return Until(() => gunner.State == GunnerState.Aim, "Gunner did not aim after reloading.");
+            Assert.That(Time.time - reload, Is.EqualTo(1.50f).Within(0.06f));
+            Assert.That(defense.Health, Is.EqualTo(88f));
+            Assert.That(reflectionEvents, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerRepositionsAndAcquiresLuffyOnItsOtherSide()
+        {
+            var gunner = PlaceGunner(1.4f);
+            var enemyBody = gunner.GetComponent<Rigidbody2D>();
+            float start = enemyBody.position.x;
+            yield return Until(() => gunner.State == GunnerState.Reposition && enemyBody.position.x > start + 0.12f,
+                "The gunner did not retreat.");
+            body.position = enemyBody.position + new Vector2(3.2f, 0.03f);
+            yield return Until(() => gunner.State == GunnerState.Aim && gunner.Facing == 1,
+                "The gunner did not acquire Luffy on its right.");
+            Assert.That(gunner.MuzzlePosition.x, Is.GreaterThan(enemyBody.position.x));
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerCannotShootThroughTerrainOrWalkOffTheDeck()
+        {
+            var gunner = PlaceGunner(3.2f);
+            var wall = new GameObject("Gunner shot blocker");
+            wall.transform.position = body.position + Vector2.right * 1.5f;
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.20f, 4f);
+            yield return new WaitForSeconds(0.9f);
+            Assert.That(gunner.ShotsFired, Is.Zero);
+
+            Object.Destroy(wall);
+            GameObject.Find("Central Deck").GetComponent<BoxCollider2D>().enabled = false;
+            var enemyBody = gunner.GetComponent<Rigidbody2D>();
+            enemyBody.position = new Vector2(7.3f, -0.34f);
+            body.bodyType = RigidbodyType2D.Kinematic;
+            body.position = new Vector2(10.8f, -0.31f);
+            yield return new WaitForSeconds(0.8f);
+            Assert.That(gunner.GetComponent<SwordsmanMotor>().Supported, Is.True);
+            Assert.That(enemyBody.position.x, Is.LessThan(7.8f));
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerCanJumpToAReachablePlatformInsideItsZone()
+        {
+            var gunner = Object.FindAnyObjectByType<PirateGunner>();
+            var planner = gunner.GetComponent<SwordsmanJumpPlanner>();
+            CreateBrawlerTestPlatform(new Vector2(-4.4f, -0.465f), new Vector2(1.9f, 0.23f));
+            body.position = new Vector2(-4.1f, 0.58f);
+            yield return Until(() => gunner.State == GunnerState.Jump, "Gunner never jumped to the lower platform.");
+            yield return Until(() => gunner.State == GunnerState.Land, "Gunner never landed on the lower platform.");
+            Assert.That(planner.JumpsStarted, Is.EqualTo(1));
+            Assert.That(gunner.GetComponent<BoxCollider2D>().bounds.min.y, Is.EqualTo(-0.35f).Within(0.04f));
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerBulletCanReflectBackIntoItsOwner()
+        {
+            var gunner = PlaceGunner(3.2f);
+            var defense = motor.GetComponent<LuffyDefense>();
+            Object.FindAnyObjectByType<TrainingTarget>().GetComponent<BoxCollider2D>().enabled = false;
+            int reflected = 0;
+            defense.BulletReflected += () => reflected++;
+            Vector2 before = body.position;
+            Press(Key.LeftShift);
+            yield return Until(() => gunner.Health == 88f, "The reflected bullet did not hit its owner.");
+            Assert.That(defense.ReflectionSequence, Is.EqualTo(1));
+            Assert.That(reflected, Is.EqualTo(1));
+            Assert.That(defense.ReflectionVisualDuration, Is.EqualTo(0.26f));
+            Assert.That(Vector2.Distance(body.position, before), Is.LessThan(0.02f));
+            Assert.That(defense.Health, Is.EqualTo(100f));
+            yield return null;
+            Assert.That(gunner.Health, Is.EqualTo(88f));
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerBulletIgnoresPiratesUntilLuffyReflectsIt()
+        {
+            var gunner = PlaceGunner(3.2f);
+            var defense = motor.GetComponent<LuffyDefense>();
+            var ally = Object.FindAnyObjectByType<TrainingTarget>();
+            ally.transform.position = body.position + Vector2.right * 1.4f;
+            Press(Key.LeftShift);
+            yield return Until(() => gunner.ShotsFired == 1, "Gunner did not shoot through its ally.");
+            Assert.That(ally.HitCount, Is.Zero);
+            yield return Until(() => ally.HitCount == 1, "The reflected bullet did not hit the nearer pirate.");
+            Assert.That(defense.ReflectionSequence, Is.EqualTo(1));
+            Assert.That(defense.Health, Is.EqualTo(100f));
+            Assert.That(gunner.Health, Is.EqualTo(100f));
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(ally.HitCount, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerDropsItsTurnOnKnockdownAndNeverFiresAfterDefeat()
+        {
+            var gunner = PlaceGunner(3.2f);
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            encounter.transform.position = body.position;
+            yield return Until(() => gunner.State == GunnerState.Aim, "The gunner never aimed.");
+            var swordsman = PrimarySwordsman();
+            swordsman.GetComponent<Rigidbody2D>().position = body.position + new Vector2(0.87f, 0.02f);
+            gunner.ReceiveHit(new AttackHit(16f, Vector2.zero, HitReaction.Knockdown, 0.3f));
+            Assert.That(gunner.State, Is.EqualTo(GunnerState.Knockdown));
+            Assert.That(encounter.ActiveAttackers, Is.Zero);
+            yield return Until(() => swordsman.State == SwordsmanState.Attack, "The waiting swordsman did not get the turn.");
+            Assert.That(gunner.ShotsFired, Is.Zero);
+            yield return Until(() => gunner.State == GunnerState.GetUp, "The gunner did not get up.");
+
+            int defeatSignals = 0;
+            gunner.DefeatedOnGround += _ => defeatSignals++;
+            gunner.ReceiveHit(new AttackHit(999f, Vector2.zero, HitReaction.Stagger, 0f));
+            Assert.That(gunner.State, Is.EqualTo(GunnerState.Defeated));
+            yield return Until(() => defeatSignals == 1, "Defeat did not signal after grounding.");
+            var renderer = gunner.GetComponent<SpriteRenderer>();
+            float grounded = Time.time;
+            yield return Until(() => renderer.color.a < 1f, "Defeat did not fade.");
+            Assert.That(Time.time - grounded, Is.EqualTo(2f).Within(0.08f));
+            yield return Until(() => gunner == null, "The defeated gunner did not disappear.");
+            Assert.That(Time.time - grounded, Is.EqualTo(2.5f).Within(0.08f));
+            Assert.That(defeatSignals, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerTakesDamageFromLuffysThreeStrikeSweep()
+        {
+            var gunner = PlaceGunner(0.65f);
+            var wall = new GameObject("Gunner melee test boundary");
+            wall.transform.position = body.position + Vector2.right * 1.20f;
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.20f, 3f);
+            yield return PlayThreeAttackInputs(Key.J, Key.K, Key.K);
+            yield return Until(() => gunner.State == GunnerState.Knockdown, "Sweep did not knock down the gunner.");
+            Assert.That(gunner.Health, Is.EqualTo(64f));
+            yield return Until(() => gunner.State == GunnerState.GetUp, "Gunner did not recover after the sweep.");
+            yield return Until(() => gunner.State != GunnerState.GetUp, "Gunner did not finish getting up.");
+            gunner.ReceiveHit(new AttackHit(1f, Vector2.zero, HitReaction.Stagger, 0.2f, HitDelivery.ElasticAirKick));
+            Assert.That(gunner.Health, Is.EqualTo(63f));
+            Assert.That(gunner.State, Is.EqualTo(GunnerState.Knockdown));
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerLongShotTelegraphsOffscreenAndCrossesTheWestDeck()
+        {
+            var gunner = Object.FindAnyObjectByType<PirateGunner>();
+            foreach (var swordsman in Swordsmen())
+                swordsman.gameObject.SetActive(false);
+            var presentation = gunner.GetComponent<GunnerPresentation>();
+            var defense = motor.GetComponent<LuffyDefense>();
+            var camera = Camera.main;
+            camera.GetComponent<Game.Cameras.FollowCamera2D>().enabled = false;
+            camera.aspect = 16f / 9f;
+            var view = camera.transform.position;
+            camera.transform.position = new Vector3(-6f, view.y, view.z);
+            body.position = new Vector2(-4f, -0.31f);
+            yield return Until(() => gunner.State == GunnerState.Aim, "The west encounter did not engage.");
+            Assert.That(presentation.ShowsOffscreenWarning, Is.False);
+            gunner.ReceiveHit(new AttackHit(1f, Vector2.zero, HitReaction.Stagger, 0.1f));
+
+            body.position = new Vector2(7.4f, -0.31f);
+            camera.transform.position = new Vector3(7.4f, view.y, view.z);
+            yield return Until(() => presentation.ShowsOffscreenWarning, "The distant shot was not telegraphed.");
+            Assert.That(gunner.ShotsFired, Is.Zero);
+            float warned = Time.time;
+            yield return Until(() => gunner.ShotsFired == 1, "The pistolero did not fire across the west deck.");
+            Assert.That(Time.time - warned, Is.GreaterThanOrEqualTo(0.43f));
+            yield return Until(() => defense.Health == 88f, "The longer shot did not reach Luffy.");
+            Assert.That(gunner.ShotsFired, Is.EqualTo(1));
+            Assert.That(presentation.ShowsOffscreenWarning, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerBulletExpiresAtItsConfiguredDistanceWithoutHitting()
+        {
+            var gunner = PlaceGunner(4.2f);
+            yield return Until(() => gunner.ShotsFired == 1, "The gunner did not fire the range test bullet.");
+            var bullet = Object.FindAnyObjectByType<CombatProjectile>();
+            Assert.That(bullet, Is.Not.Null);
+            Vector2 origin = gunner.MuzzlePosition;
+            body.bodyType = RigidbodyType2D.Kinematic;
+            body.position += Vector2.up * 4f;
+            float lastDistance = 0f;
+            float deadline = Time.time + 2f;
+            while (bullet != null && !bullet.Consumed && Time.time < deadline)
+            {
+                lastDistance = Vector2.Distance(origin, bullet.transform.position);
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(bullet == null || bullet.Consumed, Is.True);
+            Assert.That(lastDistance, Is.EqualTo(17.5f).Within(0.55f));
+            Assert.That(motor.GetComponent<LuffyDefense>().Health, Is.EqualTo(100f));
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerUsesAnElevatedEscapeWhenItsRetreatPathIsBlocked()
+        {
+            var gunner = PlaceGunner(1.2f);
+            float edge = body.position.x + 2.1f;
+            CreateBrawlerTestPlatform(new Vector2(edge + 0.9f, -0.465f), new Vector2(1.8f, 0.23f));
+            var planner = gunner.GetComponent<SwordsmanJumpPlanner>();
+            yield return Until(() => gunner.State == GunnerState.Jump, "The gunner did not look for an escape above the obstacle.");
+            yield return Until(() => gunner.State == GunnerState.Land, "The gunner did not land.");
+            Assert.That(planner.JumpsStarted, Is.EqualTo(1));
+            Assert.That(gunner.GetComponent<BoxCollider2D>().bounds.min.y, Is.EqualTo(-0.35f).Within(0.035f));
+            Assert.That(gunner.ShotsFired, Is.Zero);
+            body.position = new Vector2(-4.5f, -0.31f);
+            yield return Until(() => gunner.ShotsFired == 1, "The gunner did not resume shooting from the elevated position.");
+            Assert.That(planner.JumpsStarted, Is.EqualTo(1));
+            Assert.That(gunner.GetComponent<BoxCollider2D>().bounds.min.y, Is.EqualTo(-0.35f).Within(0.035f));
+        }
+
+        [UnityTest]
+        public IEnumerator CorneredGunnerBashesOnceThenReturnsToShooting()
+        {
+            var gunner = PlaceGunner(0.7f);
+            var wall = CreateGunBashBoundary(1.14f);
+            var defense = motor.GetComponent<LuffyDefense>();
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            var hitbox = gunner.GetComponent<AttackHitbox>();
+            var renderer = gunner.GetComponent<SpriteRenderer>();
+            yield return Until(() => gunner.State == GunnerState.GunBash, "Gunner did not start its bash.");
+            float start = Time.fixedTime;
+            var origin = gunner.GetComponent<Rigidbody2D>().position;
+            Assert.That(encounter.ActiveAttackers, Is.EqualTo(1));
+            Assert.That(renderer.flipX, Is.True);
+            Assert.That(renderer.sprite.name, Is.EqualTo("GunBash_01"));
+            Assert.That(hitbox.IsActive, Is.False);
+            Assert.That(defense.Health, Is.EqualTo(100f));
+
+            yield return Until(() => hitbox.IsActive, "The bash did not become active.");
+            Assert.That(Time.fixedTime - start, Is.EqualTo(0.25f).Within(0.06f));
+            Assert.That(renderer.sprite.name, Is.EqualTo("GunBash_04"));
+            Assert.That(defense.Health, Is.EqualTo(93f));
+            yield return Until(() => !hitbox.IsActive, "The bash never ended.");
+            Assert.That(renderer.sprite.name, Is.EqualTo("GunBash_05"));
+            Assert.That(encounter.ActiveAttackers, Is.EqualTo(1));
+            Assert.That(gunner.ShotsFired, Is.Zero);
+            Assert.That(gunner.transform.localScale, Is.EqualTo(Vector3.one));
+            Assert.That(gunner.GetComponent<Rigidbody2D>().position.x, Is.EqualTo(origin.x).Within(0.015f));
+            Assert.That(defense.Health, Is.EqualTo(93f));
+
+            Object.Destroy(wall);
+            body.position += Vector2.right * 4.5f;
+            yield return Until(() => gunner.State != GunnerState.GunBash, "Recovery did not finish.");
+            Assert.That(Time.fixedTime - start, Is.EqualTo(0.99f).Within(0.06f));
+            Assert.That(renderer.sprite.name, Does.Not.StartWith("GunBash_"));
+            Assert.That(encounter.ActiveAttackers, Is.Zero);
+            yield return Until(() => gunner.ShotsFired == 1, "Gunner did not resume shooting.");
+        }
+
+        [UnityTest]
+        public IEnumerator GunBashRespectsFrontalGuardAndReleasesTheTurnWhenInterrupted()
+        {
+            var gunner = PlaceGunner(0.7f);
+            CreateGunBashBoundary(1.14f);
+            var defense = motor.GetComponent<LuffyDefense>();
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            var hitbox = gunner.GetComponent<AttackHitbox>();
+            var renderer = gunner.GetComponent<SpriteRenderer>();
+            Press(Key.LeftShift);
+            yield return Until(() => hitbox.IsActive, "Gunner did not attack the guarding player.");
+            Assert.That(defense.LastImpact, Is.EqualTo(DefenseImpact.Blocked));
+            Assert.That(defense.LastDamage, Is.LessThan(7f));
+            gunner.ReceiveHit(new AttackHit(1f, Vector2.zero, HitReaction.Knockdown, 0.25f));
+            Assert.That(gunner.State, Is.EqualTo(GunnerState.Knockdown));
+            Assert.That(encounter.ActiveAttackers, Is.Zero);
+            Assert.That(hitbox.IsActive, Is.False);
+            yield return Until(() => gunner.State == GunnerState.GunBash, "Gunner did not reevaluate after getting up.");
+            gunner.ReceiveHit(new AttackHit(999f, Vector2.zero, HitReaction.Stagger, 0f));
+            Assert.That(gunner.State, Is.EqualTo(GunnerState.Defeated));
+            Assert.That(encounter.ActiveAttackers, Is.Zero);
+            Assert.That(hitbox.IsActive, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerRetreatsWhenSafeAndAvoidsGunBashOutsideRange()
+        {
+            var gunner = PlaceGunner(0.7f);
+            yield return Until(() => gunner.State == GunnerState.Reposition, "Gunner did not favor a safe retreat.");
+
+            var wall = CreateGunBashBoundary(1.82f);
+            gunner.GetComponent<Rigidbody2D>().position = new Vector2(body.position.x + 1.38f, -0.34f);
+            yield return new WaitForSeconds(0.35f);
+            Assert.That(gunner.State, Is.Not.EqualTo(GunnerState.GunBash));
+            Object.Destroy(wall);
+        }
+
+        [UnityTest]
+        public IEnumerator GunBashUsesTheUnflippedFullBodyFramesWhenFacingRight()
+        {
+            var gunner = PlaceGunner(-0.7f);
+            var wall = CreateGunBashBoundary(-1.14f);
+            var renderer = gunner.GetComponent<SpriteRenderer>();
+            var hitbox = gunner.GetComponent<AttackHitbox>();
+            yield return Until(() => hitbox.IsActive, "The right-facing bash did not connect.");
+            Assert.That(gunner.Facing, Is.EqualTo(1));
+            Assert.That(renderer.flipX, Is.False);
+            Assert.That(renderer.sprite.name, Is.EqualTo("GunBash_04"));
+            Assert.That(gunner.transform.Find("Knife"), Is.Null);
+            Assert.That(gunner.transform.Find("Knife Slash"), Is.Null);
+            Object.Destroy(wall);
+        }
+
+        private GameObject CreateGunBashBoundary(float offset)
+        {
+            var wall = new GameObject("GunBash test boundary");
+            wall.transform.position = body.position + Vector2.right * offset;
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.20f, 3f);
+            return wall;
+        }
+
+        [UnityTest]
+        public IEnumerator LuffyWalksThroughGunnerWithoutMovingItsDynamicBody()
+        {
+            var gunner = PlaceGunner(1.05f);
+            var enemyBody = gunner.GetComponent<Rigidbody2D>();
+            var hull = gunner.GetComponent<BoxCollider2D>();
+            var enemyMotor = gunner.GetComponent<SwordsmanMotor>();
+            Assert.That(Physics2D.GetIgnoreCollision(bodyCollider, hull), Is.True);
+            var floor = GameObject.Find("Prototype Floor").GetComponent<BoxCollider2D>();
+            Assert.That(Physics2D.GetIgnoreCollision(hull, floor), Is.False);
+            gunner.enabled = false;
+            yield return Until(() => enemyMotor.Supported, "The gunner did not reach the deck.");
+            float gunnerX = enemyBody.position.x;
+
+            Press(Key.D);
+            yield return Until(() => body.position.x > gunnerX + 0.68f, "Luffy could not pass through the gunner.");
+            Press();
+            Assert.That(enemyBody.position.x, Is.EqualTo(gunnerX).Within(0.015f));
+            Assert.That(enemyBody.linearVelocityX, Is.EqualTo(0f).Within(0.01f));
+            Assert.That(enemyMotor.Supported, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerStillTakesDamageAndMovesWhenACombatHitPushesIt()
+        {
+            var gunner = PlaceGunner(0.65f);
+            var enemyBody = gunner.GetComponent<Rigidbody2D>();
+            var enemyMotor = gunner.GetComponent<SwordsmanMotor>();
+            Press(Key.J);
+            yield return Until(() => gunner.Health == 92f, "J did not reach the gunner through the ignored body pair.");
+            Assert.That(gunner.State, Is.EqualTo(GunnerState.Hit));
+
+            gunner.ReceiveHit(new AttackHit(20f, Vector2.right * 0.65f, HitReaction.Knockdown, 0.25f));
+            float atImpact = enemyBody.position.x;
+            Assert.That(gunner.Health, Is.EqualTo(72f));
+            yield return Until(() => enemyBody.position.x > atImpact + 0.15f, "The combat hit did not push the gunner.");
+            Assert.That(gunner.State, Is.EqualTo(GunnerState.Knockdown));
+            Assert.That(enemyMotor.Supported, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator GunnerGroundedClipsKeepTheBodyAndSpriteAtUnitScale()
+        {
+            var gunner = PlaceGunner(1.2f);
+            var sprite = gunner.GetComponent<SpriteRenderer>();
+            var hull = gunner.GetComponent<BoxCollider2D>();
+            var enemyMotor = gunner.GetComponent<SwordsmanMotor>();
+            yield return Until(() => gunner.State == GunnerState.Reposition && sprite.sprite.name.StartsWith("Walk_"),
+                "The retreat did not show Walk.");
+            float floor = hull.bounds.min.y;
+            yield return Until(() => gunner.State == GunnerState.Aim && sprite.sprite.name.StartsWith("Aim_"),
+                "Walk did not hand off to Aim.");
+
+            gunner.ReceiveHit(new AttackHit(8f, Vector2.zero, HitReaction.Stagger, 0.25f));
+            yield return Until(() => sprite.sprite.name == "Death_01", "The reaction did not show its drawn flinch.");
+            gunner.ReceiveHit(new AttackHit(8f, Vector2.zero, HitReaction.Knockdown, 0.25f));
+            yield return Until(() => sprite.sprite.name == "Knockdown_04", "The pistolero did not reach its prone drawing.");
+            yield return Until(() => gunner.State == GunnerState.GetUp && sprite.sprite.name == "Knockdown_04",
+                "GetUp did not start from the same prone drawing.");
+            yield return Until(() => sprite.sprite.name == "Idle_01", "The pistolero did not recover its standing silhouette.");
+            Assert.That(sprite.transform.lossyScale, Is.EqualTo(Vector3.one));
+            Assert.That(hull.bounds.min.y, Is.EqualTo(floor).Within(0.015f));
+            Assert.That(enemyMotor.Supported, Is.True);
+
+            gunner.ReceiveHit(new AttackHit(200f, Vector2.zero, HitReaction.Stagger, 0f));
+            yield return Until(() => sprite.sprite.name == "Death_01", "Defeat did not begin with the matching hit pose.");
+            yield return Until(() => sprite.sprite.name == "Knockdown_04", "Defeat did not settle in the shared prone pose.");
+            Assert.That(sprite.transform.lossyScale, Is.EqualTo(Vector3.one));
+            Assert.That(hull.bounds.min.y, Is.EqualTo(floor).Within(0.015f));
+        }
+
+        private PirateGunner PlaceGunner(float offset)
+        {
+            var gunner = Object.FindAnyObjectByType<PirateGunner>();
+            gunner.GetComponent<Rigidbody2D>().position = new Vector2(body.position.x + offset, -0.34f);
+            return gunner;
+        }
 
         private static PirateBrawler Brawler() => Object.FindAnyObjectByType<PirateBrawler>();
 
