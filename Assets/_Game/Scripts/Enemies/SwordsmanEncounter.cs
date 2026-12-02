@@ -25,7 +25,8 @@ namespace Game.Enemies
                 members[i].BindEncounter(this);
                 var motor = members[i].GetComponent<SwordsmanMotor>();
                 for (int j = i + 1; j < members.Length; j++)
-                    motor.IgnoreActor(members[j]);
+                    if (members[i].IgnoreEncounterBodyCollisions && members[j].IgnoreEncounterBodyCollisions)
+                        motor.IgnoreActor(members[j]);
             }
 
             run = FindAnyObjectByType<PrototypeRun>();

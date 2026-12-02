@@ -1128,7 +1128,7 @@ MonoBehaviour:
   breakDuration: 1
   punchDamageFraction: 0.15
   swordDamageFraction: 0.35
-  reflectionVisualDuration: 0.32
+  reflectionVisualDuration: 0.26
   maximumHealth: 100
 --- !u!114 &1060378042
 MonoBehaviour:
@@ -1354,6 +1354,7 @@ MonoBehaviour:
   - {fileID: 274699935}
   - {fileID: 787145580}
   - {fileID: 889971032}
+  - {fileID: 889971072}
   maximumAttackers: 1
   attackInterval: 0.22
   desiredSeparation: 0.85
@@ -2508,6 +2509,51 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 772cb90d00be4faf99fd9f61e393c0a5, type: 3}
   m_Name:
   m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateBrawler
+--- !u!1001 &889971070
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -7.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.34
+      objectReference: {fileID: 0}
+    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: progressId
+      value: prototype.west-deck.gunner.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: requireInitialApproach
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+--- !u!4 &889971071 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+  m_PrefabInstance: {fileID: 889971070}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &889971072 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+  m_PrefabInstance: {fileID: 889971070}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a512c75679ea43af9b570e4997ea7d5c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateGunner
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2524,3 +2570,4 @@ SceneRoots:
   - {fileID: 787145579}
   - {fileID: 1095435572}
   - {fileID: 889971031}
+  - {fileID: 889971071}

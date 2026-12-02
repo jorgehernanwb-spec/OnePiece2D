@@ -19,7 +19,7 @@ namespace Game.Combat
         [SerializeField, Min(0)] private float breakDuration = 1f;
         [SerializeField, Range(0, 1)] private float punchDamageFraction = 0.15f;
         [SerializeField, Range(0, 1)] private float swordDamageFraction = 0.35f;
-        [SerializeField, Min(0.01f)] private float reflectionVisualDuration = 0.32f;
+        [SerializeField, Min(0.01f)] private float reflectionVisualDuration = 0.26f;
         [SerializeField, Min(1)] private float maximumHealth = 100f;
 
         private InputAction guard;
@@ -42,6 +42,7 @@ namespace Game.Combat
         public bool IsInvulnerable => Time.timeAsDouble < invulnerableUntil;
         public override bool CanReceiveDamage => base.CanReceiveDamage && IsAvailableForCombat && !IsInvulnerable;
         public event Action Defeated;
+        public event Action BulletReflected;
         public DefenseImpact LastImpact { get; private set; }
         public bool IsRecentlyHit => Time.timeAsDouble < hitFeedbackUntil;
         public float LastDamage { get; private set; }
@@ -133,6 +134,7 @@ namespace Game.Combat
 
             ReflectionSequence++;
             reflectionUntil = Time.timeAsDouble + reflectionVisualDuration;
+            BulletReflected?.Invoke();
             return true;
         }
 

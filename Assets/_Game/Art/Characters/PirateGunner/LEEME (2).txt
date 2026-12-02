@@ -1,0 +1,14 @@
+LUFFY-007A — Pirata Pistolero | Aim, Shoot, Reload — 20 sprites PROTOTIPO
+
+Aim: 6 PNG, Shoot: 6 PNG, Reload: 8 PNG.
+Tamaño por PNG: 512x384, RGBA transparente.
+
+Importación a Unity:
+Copiar Aim, Shoot y Reload en Assets/_Game/Art/Characters/PirateGunner/
+Texture Type: Sprite (2D and UI); Sprite Mode: Single.
+PPU: utilizar el mismo valor que Idle/Walk luego de comparar la altura visible.
+Pivot y apoyo al suelo: revisar antes de la integración.
+
+NOTA IMPORTANTE: la hoja ilustrada incluía un fogonazo deformado y orientado hacia el rostro en Shoot_04. Para no incorporar ese defecto, Shoot_04 reutiliza una pose contigua. La llamarada debe implementarse como efecto separado en el extremo correcto del cañón y sincronizarse con la creación de UNA única bala en Unity.
+
+Estos sprites son prototipos extraídos de una hoja ilustrativa. Aim_01-Aim_03 y ciertos frames Reload tienen diferencias muy pequeñas. Comprobar la animación en Game View y mejorar fotogramas si es necesario.

@@ -56,11 +56,11 @@ namespace Game.Enemies
             return true;
         }
 
-        internal bool TryPlanRoute(Vector2 targetFeet, bool higher, bool lower, out float takeoffX)
+        internal bool TryPlanRoute(Vector2 targetFeet, bool higher, bool lower, out float takeoffX, Vector2? landingLimits = null)
         {
             Vector2 origin = body.position;
             takeoffX = origin.x;
-            if (TryFindRouteLaunch(origin, targetFeet, higher, lower, out _))
+            if (TryFindRouteLaunch(origin, targetFeet, higher, lower, out _, landingLimits))
                 return true;
             if (!higher && !lower)
                 return false;
@@ -76,7 +76,7 @@ namespace Game.Enemies
                     if (!motor.CanWalkTo(x))
                         continue;
 
-                    if (TryFindRouteLaunch(new Vector2(x, origin.y), targetFeet, higher, lower, out _))
+                    if (TryFindRouteLaunch(new Vector2(x, origin.y), targetFeet, higher, lower, out _, landingLimits))
                     {
                         takeoffX = x;
                         return true;
@@ -86,21 +86,21 @@ namespace Game.Enemies
             return false;
         }
 
-        internal bool TryLaunchRoute(Vector2 targetFeet, bool higher, bool lower)
+        internal bool TryLaunchRoute(Vector2 targetFeet, bool higher, bool lower, Vector2? landingLimits = null)
         {
-            if (!HasLanded || !TryFindRouteLaunch(body.position, targetFeet, higher, lower, out float launchX))
+            if (!HasLanded || !TryFindRouteLaunch(body.position, targetFeet, higher, lower, out float launchX, landingLimits))
                 return false;
 
             Launch(launchX);
             return true;
         }
 
-        private bool TryFindRouteLaunch(Vector2 origin, Vector2 targetFeet, bool higher, bool lower, out float launchX)
+        private bool TryFindRouteLaunch(Vector2 origin, Vector2 targetFeet, bool higher, bool lower, out float launchX, Vector2? landingLimits)
         {
             float toward = Mathf.Sign(targetFeet.x - origin.x);
-            return TryFindLaunch(origin, targetFeet, toward, higher, lower, requireProgress: true, out launchX)
+            return TryFindLaunch(origin, targetFeet, toward, higher, lower, requireProgress: true, out launchX, landingLimits)
                 || ((higher || lower) && TryFindLaunch(origin, targetFeet, -toward, higher, lower,
-                    requireProgress: true, out launchX));
+                    requireProgress: true, out launchX, landingLimits));
         }
 
         private void Launch(float velocityX)
@@ -110,7 +110,7 @@ namespace Game.Enemies
         }
 
         private bool TryFindLaunch(Vector2 origin, Vector2 targetFeet, float direction, bool requireRise,
-            bool requireDrop, bool requireProgress, out float launchX)
+            bool requireDrop, bool requireProgress, out float launchX, Vector2? landingLimits = null)
         {
             launchX = 0f;
             float gravity = -Physics2D.gravity.y * body.gravityScale;
@@ -128,6 +128,8 @@ namespace Game.Enemies
             for (float distance = 0.7f; distance <= maximumSpan; distance += 0.25f)
             {
                 float x = origin.x + direction * distance;
+                if (landingLimits is Vector2 limits && (x < limits.x || x > limits.y))
+                    continue;
                 if (!FindSupport(x, startFeet, scanRise, filter, out float landingY))
                     continue;
                 float rise = landingY - startFeet;

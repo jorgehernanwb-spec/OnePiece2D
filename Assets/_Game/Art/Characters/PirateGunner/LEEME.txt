@@ -1,0 +1,12 @@
+LUFFY-007A — PIRATA PISTOLERO (prototipos de sprites)
+
+8 PNG Idle + 8 PNG Walk. Cada sprite es 512x384 RGBA, fondo transparente.
+El arte de origen contenía 6 poses Idle y 8 Walk; para las 8 posiciones Idle se conservaron 2 poses de espera repetidas (Idle_07=05, Idle_08=02).
+Por tanto son 14 poses únicas, 16 archivos para clips.
+Walk se normalizó en altura con Idle, todos apoyados sobre una línea base de referencia.
+
+Unity: Sprite Mode Single, Filter Mode Point o Bilinear según estilo del proyecto.
+NO fijar un PPU sin comparar primero altura visible con PirateSwordsman (206 PPU en configuración anterior); empezar comparando con 206 PPU y ajustar uniformemente todas las imágenes.
+Este paquete es PROTOTIPO y debe revisarse: consistencia del dibujo del arma y pies; calidad de recorte.
+Destino sugerido Assets/_Game/Art/Characters/PirateGunner/Idle y Walk.
+No hay aún Animator, prefab ni scripts.
