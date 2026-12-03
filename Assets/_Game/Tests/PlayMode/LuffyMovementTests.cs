@@ -3,6 +3,7 @@ using System.Linq;
 using Game.Combat;
 using Game.Enemies;
 using Game.Items;
+using Game.Npc;
 using Game.Player;
 using NUnit.Framework;
 using UnityEngine;
@@ -56,6 +57,511 @@ namespace Game.Tests.PlayMode
             InputSystem.settings.backgroundBehavior = previousBackgroundBehavior;
             Application.runInBackground = previousRunInBackground;
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator SwordsmanKeepsChasingPastCobyWithOrWithoutTheNpc()
+        {
+            var enemy = PrimarySwordsman();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            for (int pass = 0; pass < 2; pass++)
+            {
+                coby.gameObject.SetActive(pass == 0);
+                body.position = new Vector2(4.1f, -0.32f);
+                enemyBody.position = new Vector2(6.6f, -0.32f);
+                yield return Until(() => enemy.State == SwordsmanState.Chase, "The swordsman did not acquire Luffy.");
+                body.position = new Vector2(2.2f, -0.32f);
+                Assert.That(encounter.IsActiveFor(body.position), Is.False);
+                float start = enemyBody.position.x;
+                yield return new WaitForSeconds(0.25f);
+                Assert.That(enemy.State, Is.EqualTo(SwordsmanState.Chase), $"Coby active: {pass == 0}");
+                Assert.That(enemyBody.position.x, Is.LessThan(start - 0.15f));
+
+                body.position = new Vector2(-5.8f, -0.32f);
+                yield return Until(() => enemy.State == SwordsmanState.Idle, "The swordsman never released the distant target.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SwordsmanRetreatReproductionCrossesCobyOnTheWestDeck()
+        {
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            var enemy = PrimarySwordsman();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            var enemyMotor = enemy.GetComponent<SwordsmanMotor>();
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            var cobyBody = coby.GetComponent<Rigidbody2D>();
+            Object.FindAnyObjectByType<PirateGunner>().gameObject.SetActive(false);
+            Assert.That(coby.GetComponentsInChildren<Collider2D>(true), Is.Empty);
+            Assert.That(Object.FindAnyObjectByType<TrainingTarget>().GetComponent<Collider2D>().isTrigger, Is.True);
+            Assert.That(Object.FindAnyObjectByType<TrainingPirate>().GetComponent<Collider2D>().isTrigger, Is.True);
+
+            var results = new System.Collections.Generic.List<string>();
+            for (int pass = 0; pass < 2; pass++)
+            {
+                enemy.ReturnToEncounterStart();
+                coby.gameObject.SetActive(pass == 0);
+                cobyBody.position = new Vector2(-4.15f, -1.15f);
+                enemyBody.position = new Vector2(7.6f, -0.32f);
+                body.position = new Vector2(5.1f, -0.32f);
+                yield return Until(() => enemy.State == SwordsmanState.Chase, "The swordsman did not acquire Luffy.");
+
+                Press(Key.A);
+                yield return Until(() => body.position.x < -0.65f, "Luffy did not cross the old pursuit boundary.");
+                Press();
+                Vector2 boundaryAim = motor.GetComponent<LuffyDefense>().ProjectileAimPoint;
+                Assert.That(enemyMotor.HasSight(boundaryAim), Is.True);
+                Assert.That(Vector2.Distance(boundaryAim, enemyBody.position), Is.LessThan(7f));
+                float before = enemyBody.position.x;
+                yield return new WaitForSeconds(0.35f);
+                bool stoppedAtBoundary = enemyBody.position.x >= before - 0.10f;
+
+                Press(Key.A);
+                yield return Until(() => body.position.x < -5.45f, "Luffy did not cross the west side of Coby.");
+                Press();
+                body.position = new Vector2(-5.8f, -0.32f);
+                Vector2 aim = motor.GetComponent<LuffyDefense>().ProjectileAimPoint;
+                Assert.That(enemyMotor.HasSight(aim), Is.True);
+                Assert.That(encounter.IsActiveFor(aim), Is.False);
+                yield return new WaitForSeconds(0.25f);
+
+                float deadline = Time.time + 2.8f;
+                while (enemyBody.position.x > -4.25f && Time.time < deadline)
+                    yield return null;
+                if (stoppedAtBoundary || enemyBody.position.x > -4.25f)
+                    results.Add($"Coby active: {pass == 0}, stopped at old boundary: {stoppedAtBoundary}, state: {enemy.State}, x: {enemyBody.position.x:F2}");
+                else
+                {
+                    body.position = new Vector2(-8.1f, -0.32f);
+                    yield return Until(() => enemy.State == SwordsmanState.Idle, "The west pursuit limit was not enforced.");
+                }
+            }
+            Assert.That(results, Is.Empty, string.Join(" | ", results));
+        }
+
+        [UnityTest]
+        public IEnumerator WestGunnerUsesItsNormalApproachGateAndShootsThroughCoby()
+        {
+            var gunner = Object.FindAnyObjectByType<PirateGunner>();
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            var visual = coby.GetComponentInChildren<SpriteRenderer>();
+            var enemyMotor = gunner.GetComponent<SwordsmanMotor>();
+            var defense = motor.GetComponent<LuffyDefense>();
+
+            for (int pass = 0; pass < 2; pass++)
+            {
+                gunner.ReturnToEncounterStart();
+                coby.gameObject.SetActive(pass == 0);
+                body.position = new Vector2(-2.15f, -0.32f);
+                yield return new WaitForSeconds(0.22f);
+                Assert.That(enemyMotor.HasSight(defense.ProjectileAimPoint), Is.True);
+                Assert.That(gunner.State, Is.EqualTo(GunnerState.Idle));
+                TestContext.WriteLine($"Coby active {pass == 0}: sight clear, Gunner idle outside initial approach.");
+
+                body.position = new Vector2(-2.65f, -0.32f);
+                yield return Until(() => gunner.State == GunnerState.Aim, "The gunner did not acquire Luffy.");
+                float cobyX = coby.GetComponent<Rigidbody2D>().position.x;
+                Assert.That(cobyX, Is.InRange(gunner.MuzzlePosition.x, body.position.x));
+                int before = gunner.ShotsFired;
+                float health = defense.Health;
+                yield return Until(() => gunner.ShotsFired == before + 1, "The gunner did not fire.");
+                if (pass == 0)
+                {
+                    yield return Until(() => coby.State == ObserverState.Scared, "The shot did not scare Coby.");
+                    Assert.That(visual.sprite.name, Does.StartWith("ScaredCover_"));
+                    Assert.That(coby.GetComponentsInChildren<Collider2D>(), Is.Empty);
+                }
+                yield return Until(() => defense.Health == health - 12f, "The shot did not reach Luffy through Coby's position.");
+                TestContext.WriteLine($"Coby active {pass == 0}: Aim and Shoot reached Luffy for 12 HP.");
+            }
+
+            gunner.ReturnToEncounterStart();
+            coby.gameObject.SetActive(true);
+            var wall = new GameObject("West gunner sight obstruction");
+            wall.transform.position = new Vector3(-5.6f, 0f);
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.15f, 3f);
+            Physics2D.SyncTransforms();
+            int shots = gunner.ShotsFired;
+            yield return new WaitForSeconds(0.6f);
+            Assert.That(enemyMotor.HasSight(defense.ProjectileAimPoint), Is.False);
+            Assert.That(gunner.ShotsFired, Is.EqualTo(shots));
+            Object.Destroy(wall);
+        }
+
+        [UnityTest]
+        public IEnumerator EastboundSwordAndBrawlerCrossCobyAndAttackLuffy()
+        {
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            var cobyBody = coby.GetComponent<Rigidbody2D>();
+            Object.FindAnyObjectByType<PirateGunner>().gameObject.SetActive(false);
+            var swordsman = PrimarySwordsman();
+            foreach (var other in Swordsmen().Where(other => other != swordsman))
+                other.gameObject.SetActive(false);
+            var brawler = Brawler();
+
+            Object.FindAnyObjectByType<TrainingPirate>().gameObject.SetActive(false);
+            Assert.That(Physics2D.Raycast(new Vector2(8.85f, -0.8f), Vector2.down, 1f).collider, Is.Null,
+                "The gap between the west and central decks must remain open.");
+            body.position = new Vector2(7.35f, -0.32f);
+            cobyBody.position = new Vector2(5.15f, -1.15f);
+            var swordBody = swordsman.GetComponent<Rigidbody2D>();
+            swordBody.position = new Vector2(3.7f, -0.32f);
+            Assert.That(swordsman.GetComponent<SwordsmanMotor>().HasSight(body.position), Is.True);
+            yield return Until(() => swordsman.State == SwordsmanState.Chase, "The swordsman did not acquire Luffy to the east.");
+            yield return Until(() => coby.State == ObserverState.Scared, "The swordsman did not trigger ScaredCover.");
+            float coveredX = cobyBody.position.x;
+            float deadline = Time.time + 2.6f;
+            while (swordBody.position.x <= cobyBody.position.x + 0.25f && Time.time < deadline)
+                yield return null;
+            var swordMotor = swordsman.GetComponent<SwordsmanMotor>();
+            TestContext.WriteLine($"Sword: {swordBody.position}, {swordsman.State}, supported: {swordMotor.Supported}, sight: {swordMotor.HasSight(body.position)}, Coby: {cobyBody.position}, Luffy: {body.position}");
+            Assert.That(swordBody.position.x, Is.GreaterThan(cobyBody.position.x + 0.25f));
+            yield return Until(() => swordsman.State == SwordsmanState.Attack, "The swordsman did not attack after crossing Coby.");
+            swordsman.gameObject.SetActive(false);
+
+            var brawlerBody = brawler.GetComponent<Rigidbody2D>();
+            brawlerBody.position = new Vector2(3.7f, -0.34f);
+            Assert.That(brawler.GetComponent<SwordsmanMotor>().HasSight(body.position), Is.True);
+            int attacks = brawler.AttacksStarted;
+            yield return Until(() => brawlerBody.position.x > cobyBody.position.x + 0.25f, "The brawler did not cross Coby.");
+            yield return Until(() => brawler.AttacksStarted > attacks, "The brawler did not attack after crossing Coby.");
+            Assert.That(coby.GetComponentsInChildren<Collider2D>(), Is.Empty);
+            Assert.That(cobyBody.position.x, Is.EqualTo(coveredX).Within(0.03f));
+        }
+
+        [UnityTest]
+        public IEnumerator CobyUsesAnOpaqueUntintedRendererDuringPlay()
+        {
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            var visual = coby.GetComponentInChildren<SpriteRenderer>();
+            yield return null;
+            AssertCobyPalette(visual);
+        }
+
+        private static void AssertCobyPalette(SpriteRenderer visual)
+        {
+            Assert.That(visual.color, Is.EqualTo(Color.white));
+            Assert.That(visual.HasPropertyBlock(), Is.False);
+            Assert.That(visual.sharedMaterial.shader.name, Is.EqualTo("Universal Render Pipeline/2D/Sprite-Lit-Default"));
+        }
+
+        [UnityTest]
+        public IEnumerator SwordsmanRetainsTargetDuringAShortSightObstruction()
+        {
+            var enemy = PrimarySwordsman();
+            var enemyBody = enemy.GetComponent<Rigidbody2D>();
+            body.position = new Vector2(4.1f, -0.32f);
+            enemyBody.position = new Vector2(6.6f, -0.32f);
+            yield return Until(() => enemy.State == SwordsmanState.Chase, "Luffy was not acquired.");
+            var wall = new GameObject("Swordsman sight obstruction");
+            wall.transform.position = new Vector3(5.3f, 0f);
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.15f, 2f);
+            Physics2D.SyncTransforms();
+            yield return new WaitForFixedUpdate();
+            float stopped = enemyBody.position.x;
+            yield return new WaitForSeconds(0.25f);
+            Assert.That(enemy.State, Is.EqualTo(SwordsmanState.Chase));
+            Assert.That(enemyBody.position.x, Is.EqualTo(stopped).Within(0.06f));
+            Object.Destroy(wall);
+            yield return Until(() => enemyBody.position.x < stopped - 0.15f, "The chase did not resume after sight returned.");
+        }
+
+        [UnityTest]
+        public IEnumerator CobyFollowsBothWaysAndStopsAtIdealSpacing()
+        {
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            Object.FindAnyObjectByType<PirateGunner>().gameObject.SetActive(false);
+            var movement = coby.GetComponent<ObserverMotor>();
+            var visual = coby.GetComponentInChildren<SpriteRenderer>();
+            Assert.That(coby.State, Is.EqualTo(ObserverState.Idle));
+            body.position = new Vector2(0.45f, -0.32f);
+            yield return Until(() => coby.State == ObserverState.Follow, "Coby did not follow Luffy.");
+            AssertCobyPalette(visual);
+            Assert.That(visual.flipX, Is.False);
+            Press(Key.J);
+            yield return Until(() => coby.State == ObserverState.Observe, "Coby did not notice nearby combat.");
+            AssertCobyPalette(visual);
+            Press();
+            float stopped = movement.Position.x;
+            yield return new WaitForSeconds(0.4f);
+            Assert.That(movement.Position.x, Is.EqualTo(stopped).Within(0.001f));
+            yield return Until(() => coby.State == ObserverState.Idle, "Coby did not resume and stop at ideal distance.");
+            Assert.That(body.position.x - movement.Position.x, Is.EqualTo(2.5f).Within(0.025f));
+
+            body.position = new Vector2(-5.3f, -0.32f);
+            yield return Until(() => coby.State == ObserverState.Follow && visual.flipX, "Coby did not adjust after Luffy crossed.");
+            yield return Until(() => coby.State == ObserverState.Idle, "Coby did not reach the left-hand stopping distance.");
+            float settled = movement.Position.x;
+            Assert.That(settled - body.position.x, Is.EqualTo(2.5f).Within(0.025f));
+            body.position += Vector2.left * 0.2f;
+            yield return new WaitForSeconds(0.3f);
+            Assert.That(coby.State, Is.EqualTo(ObserverState.Idle));
+            Assert.That(movement.Position.x, Is.EqualTo(settled).Within(0.001f));
+        }
+
+        [UnityTest]
+        public IEnumerator CobyCoversUntilTheNearbyPirateLeaves()
+        {
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            var movement = coby.GetComponent<ObserverMotor>();
+            var visual = coby.GetComponentInChildren<SpriteRenderer>();
+            var opponent = Brawler().GetComponent<Rigidbody2D>();
+            opponent.constraints = RigidbodyConstraints2D.FreezeAll;
+            Object.FindAnyObjectByType<PirateGunner>().gameObject.SetActive(false);
+            Assert.That(visual.sprite.name, Does.StartWith("Idle_"));
+            body.position = new Vector2(0.45f, -0.32f);
+            Press(Key.J);
+            yield return Until(() => coby.State == ObserverState.Observe, "Coby did not observe at a safe distance.");
+            Press();
+
+            var feet = movement.Position;
+            Vector2 original = opponent.position;
+            opponent.position = feet + new Vector2(-0.5f, 0.71f);
+            Physics2D.SyncTransforms();
+            yield return Until(() => coby.State == ObserverState.Scared, "Danger did not take priority.");
+            Assert.That(coby.GetComponent<NearbyCombat>().CurrentThreat, Is.EqualTo(opponent.gameObject));
+            Assert.That(visual.flipX, Is.True);
+            Assert.That(visual.sprite.name, Is.EqualTo("ScaredCover_01"));
+            yield return Until(() => visual.sprite.name == "ScaredCover_06", "Coby did not reach the cover pose.");
+            AssertCobyPalette(visual);
+            yield return new WaitForSeconds(0.35f);
+            Assert.That(visual.sprite.name, Is.EqualTo("ScaredCover_06"));
+            Assert.That(movement.Position, Is.EqualTo(feet));
+
+            opponent.position = original;
+            Physics2D.SyncTransforms();
+            yield return Until(() => visual.sprite.name == "ScaredCover_04", "Coby did not stand back up.");
+            yield return Until(() => coby.State == ObserverState.Follow, "Coby did not resume following after danger cleared.");
+            yield return Until(() => movement.Position.x > feet.x + 0.12f, "Coby did not move after recovery.");
+        }
+
+        [UnityTest]
+        public IEnumerator CobyReactsToNearbyHitboxAndProjectileWithoutBeingHit()
+        {
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            Object.FindAnyObjectByType<PirateGunner>().gameObject.SetActive(false);
+            var feet = coby.GetComponent<ObserverMotor>().Position;
+            var center = feet + Vector2.up * 0.65f;
+            body.position = new Vector2(feet.x - 0.85f, -0.32f);
+            Press(Key.J);
+            yield return Until(() => coby.State == ObserverState.Scared, "A nearby attack did not scare Coby.");
+            Press();
+            yield return Until(() => coby.State != ObserverState.Scared, "Coby did not recover from the attack.");
+            body.position = new Vector2(-1.62f, -0.32f);
+
+            var projectile = CombatProjectile.Spawn("Coby danger test", motor.GetComponent<LuffyDefense>(),
+                center + Vector2.right * 0.65f, Vector2.left, 4f, 2f, 3f, 15f, ~0, null);
+            yield return Until(() => coby.State == ObserverState.Scared, "A nearby projectile did not scare Coby.");
+            var visual = coby.GetComponentInChildren<SpriteRenderer>();
+            Assert.That(visual.flipX, Is.False);
+            yield return Until(() => projectile != null && projectile.transform.position.x < center.x - 0.12f,
+                "Coby intercepted the projectile.");
+            Assert.That(coby.GetComponent<ObserverMotor>().Position, Is.EqualTo(feet));
+            yield return new WaitForSeconds(0.12f);
+            Assert.That(coby.GetComponent<NearbyCombat>().CurrentThreat, Is.Null);
+            Assert.That(visual.flipX, Is.False);
+            Object.Destroy(projectile.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator CobyIgnoresRecedingShotsAndDoesNotActivateSwordsmen()
+        {
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            var movement = coby.GetComponent<ObserverMotor>();
+            var sensor = coby.GetComponent<NearbyCombat>();
+            var defense = motor.GetComponent<LuffyDefense>();
+            var enemy = PrimarySwordsman();
+            var pirateBody = enemy.GetComponent<Rigidbody2D>();
+            Object.FindAnyObjectByType<PirateGunner>().gameObject.SetActive(false);
+
+            for (int pass = 0; pass < 3; pass++)
+            {
+                enemy.enabled = false;
+                body.position = new Vector2(-1.62f, -0.32f);
+                body.linearVelocity = Vector2.zero;
+                yield return new WaitForFixedUpdate();
+                enemy.enabled = true;
+                enemy.ReturnToEncounterStart();
+                pirateBody.position = new Vector2(6.6f, -0.32f);
+                coby.gameObject.SetActive(pass != 1);
+                yield return new WaitForFixedUpdate();
+                Vector2 center = movement.Position + Vector2.up * 0.65f;
+                var shot = CombatProjectile.Spawn("Coby activation comparison", defense,
+                    center - Vector2.right * 0.55f, pass == 2 ? Vector2.right : Vector2.left,
+                    3f, 1f, 1f, 0f, ~0, null);
+                if (pass == 2)
+                    yield return Until(() => coby.State == ObserverState.Scared, "The approaching shot did not trigger cover.");
+                else
+                {
+                    yield return new WaitForSeconds(0.18f);
+                    if (pass == 0)
+                    {
+                        Assert.That(coby.State, Is.Not.EqualTo(ObserverState.Scared));
+                        Assert.That(sensor.CurrentThreat, Is.Null);
+                    }
+                }
+                Assert.That(enemy.State, Is.EqualTo(SwordsmanState.Idle),
+                    $"Pass {pass}, Luffy {body.position}, Coby {coby.State}");
+                if (shot != null)
+                    Object.Destroy(shot.gameObject);
+                body.position = new Vector2(4.1f, -0.32f);
+                yield return Until(() => enemy.State == SwordsmanState.Chase, "Luffy did not activate the encounter.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CobyCrossesTheDeckWithTheTrainingShooterPresent()
+        {
+            foreach (var pirate in Object.FindObjectsByType<EncounterPirate>(FindObjectsSortMode.None))
+                pirate.gameObject.SetActive(false);
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            var npc = coby.GetComponent<Rigidbody2D>();
+            var shooter = Object.FindAnyObjectByType<TrainingPirate>();
+            body.position = new Vector2(12.4f, -0.32f);
+            npc.position = new Vector2(3.8f, -1.15f);
+            float deadline = Time.time + 3f;
+            while (npc.position.x < 9.4f && Time.time < deadline)
+                yield return null;
+            Assert.That(npc.position.x, Is.GreaterThan(9.4f));
+            yield return Until(() => coby.State == ObserverState.Land, "Coby did not complete the crossing.");
+            yield return new WaitForFixedUpdate();
+            Assert.That(npc.position.y, Is.EqualTo(-1.15f).Within(0.025f));
+            TestContext.WriteLine($"Coby {coby.State} at {npc.position}, Luffy {body.position}, training shooter {shooter.transform.position}");
+        }
+
+        [UnityTest]
+        public IEnumerator CobyFollowsAcrossTheWestDeckGapAndLandsOnce()
+        {
+            foreach (var pirate in Object.FindObjectsByType<EncounterPirate>(FindObjectsSortMode.None))
+                pirate.gameObject.SetActive(false);
+            Object.FindAnyObjectByType<TrainingPirate>().gameObject.SetActive(false);
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            var cobyBody = coby.GetComponent<Rigidbody2D>();
+            var visual = coby.GetComponentInChildren<SpriteRenderer>();
+            body.position = new Vector2(12.4f, -0.32f);
+            cobyBody.position = new Vector2(7.15f, -1.15f);
+            yield return Until(() => coby.State == ObserverState.Jump, "Coby did not launch across the deck gap.");
+            Assert.That(visual.sprite.name, Is.EqualTo("Jump_01"));
+            float takeoff = cobyBody.position.x;
+            yield return Until(() => coby.State == ObserverState.Fall, "Coby did not begin descent.");
+            Assert.That(cobyBody.position.y, Is.GreaterThan(-0.65f));
+            Assert.That(visual.sprite.name, Does.StartWith("Fall_"));
+            yield return Until(() => coby.State == ObserverState.Land, "Coby did not land on the central deck.");
+            Assert.That(visual.sprite.name, Is.EqualTo("Land_01"));
+            yield return new WaitForFixedUpdate();
+            Assert.That(cobyBody.position.x, Is.GreaterThan(takeoff + 1.2f));
+            Assert.That(cobyBody.position.y, Is.EqualTo(-1.15f).Within(0.025f));
+            yield return Until(() => coby.State == ObserverState.Idle, "Coby did not settle at the follow distance.");
+            yield return new WaitForSeconds(0.35f);
+            Assert.That(visual.sprite.name, Does.StartWith("Idle_"));
+            Assert.That(coby.GetComponentsInChildren<Collider2D>(true), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator CobyPlansRiseAndDropButRejectsWallsAndUnsupportedLandings()
+        {
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            coby.enabled = false;
+            var movement = coby.GetComponent<ObserverMotor>();
+            var npc = coby.GetComponent<Rigidbody2D>();
+            var low = CobyTestSurface(new Vector2(20f, 5.9f), new Vector2(2f, 0.2f));
+            var high = CobyTestSurface(new Vector2(22.7f, 6.4f), new Vector2(2f, 0.2f));
+            npc.position = new Vector2(20.65f, 6f);
+            Physics2D.SyncTransforms();
+
+            Assert.That(movement.TryBeginTraversal(new Vector2(27f, 6.5f), 26f, 2f), Is.True);
+            while (movement.AdvanceTraversal())
+                yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.That(npc.position.y, Is.EqualTo(6.5f).Within(0.02f));
+            Assert.That(movement.TryBeginTraversal(new Vector2(17f, 6f), 19.7f, 2f), Is.True);
+            while (movement.AdvanceTraversal())
+                yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.That(npc.position.y, Is.EqualTo(6f).Within(0.02f));
+
+            var wall = CobyTestSurface(new Vector2(21.25f, 7f), new Vector2(0.1f, 3f));
+            Physics2D.SyncTransforms();
+            Assert.That(movement.TryBeginTraversal(new Vector2(26f, 6.5f), 22.5f, 2f), Is.False);
+            Object.Destroy(wall);
+            Object.Destroy(high);
+            yield return null;
+            Assert.That(movement.TryBeginTraversal(new Vector2(26f, 6.5f), 22.5f, 2f), Is.False);
+            Object.Destroy(low);
+        }
+
+        private static GameObject CobyTestSurface(Vector2 center, Vector2 size)
+        {
+            var platform = new GameObject("Coby traversal test surface");
+            platform.transform.position = center;
+            platform.AddComponent<BoxCollider2D>().size = size;
+            return platform;
+        }
+
+        [UnityTest]
+        public IEnumerator CobyTerrainSweepStopsAtWallsAndUncoveredEdges()
+        {
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            coby.enabled = false;
+            var movement = coby.GetComponent<ObserverMotor>();
+            var feet = movement.Position;
+            var wall = new GameObject("Coby test wall");
+            wall.transform.position = (Vector3)(feet + new Vector2(0.22f, 0.45f));
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.06f, 1f);
+            Physics2D.SyncTransforms();
+            Assert.That(movement.TryStep(feet.x + 1f), Is.False);
+
+            var ledge = new GameObject("Coby test platform");
+            ledge.transform.position = new Vector3(20f, 6f);
+            ledge.AddComponent<BoxCollider2D>().size = new Vector2(1f, 0.2f);
+            var npcBody = coby.GetComponent<Rigidbody2D>();
+            npcBody.position = new Vector2(20.31f, 6.1f);
+            Physics2D.SyncTransforms();
+            Assert.That(movement.TryStep(21f), Is.False);
+            Assert.That(movement.TryStep(20f), Is.True);
+            yield return new WaitForFixedUpdate();
+            Assert.That(movement.Position.y, Is.EqualTo(6.1f).Within(0.001f));
+            Object.Destroy(wall);
+            Object.Destroy(ledge);
+        }
+
+        [UnityTest]
+        public IEnumerator CobyDoesNotBecomeACombatTargetOrProjectileObstacle()
+        {
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            coby.enabled = false;
+            var movement = coby.GetComponent<ObserverMotor>();
+            var feet = movement.Position;
+            var center = feet + Vector2.up * 0.5f;
+            var encounter = Object.FindAnyObjectByType<SwordsmanEncounter>();
+            int turns = encounter.ActiveAttackers;
+            var attack = new AttackDefinition(0.25f, 0f, 1f, Vector2.zero, Vector2.one,
+                1000f, Vector2.right, HitReaction.Knockdown, 1f);
+            foreach (var hitbox in new[] { motor.GetComponent<AttackHitbox>(), PrimarySwordsman().GetComponent<AttackHitbox>() })
+            {
+                hitbox.BeginAttack();
+                hitbox.SampleArea(attack, center, Vector2.one * 0.3f, 1);
+                hitbox.EndAttack();
+            }
+            Assert.That(Physics2D.OverlapPointAll(center).Any(c => c.transform.IsChildOf(coby.transform)), Is.False);
+            Assert.That(coby.GetComponent<DamageReceiver>(), Is.Null);
+            Assert.That(encounter.ActiveAttackers, Is.EqualTo(turns));
+
+            var source = motor.GetComponent<LuffyDefense>();
+            var projectile = CombatProjectile.Spawn("Coby test projectile", source,
+                center - Vector2.right * 0.48f, Vector2.right, 4f, 3f, 3f, 15f, ~0, sprite.sprite);
+            yield return Until(() => projectile != null && projectile.transform.position.x > center.x + 0.22f,
+                "The projectile was intercepted at Coby.");
+            Assert.That(movement.Position, Is.EqualTo(feet));
+            Object.Destroy(projectile.gameObject);
+
+            body.position = new Vector2(feet.x - 0.65f, -0.32f);
+            Press(Key.D);
+            yield return Until(() => body.position.x > feet.x + 0.30f, "Coby blocked Luffy's walk.");
+            Press();
+            Assert.That(movement.Position, Is.EqualTo(feet));
         }
 
         [UnityTest]
@@ -1238,6 +1744,8 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ThirdDefeatPlaysOneCinematicAndOnlyThenAllowsFullRestart()
         {
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            var cobySpawn = coby.GetComponent<ObserverMotor>().Position;
             var run = motor.GetComponent<PrototypeRun>();
             var defense = motor.GetComponent<LuffyDefense>();
             var cinematic = motor.GetComponent<LuffyGameOverSequence>();
@@ -1270,6 +1778,7 @@ namespace Game.Tests.PlayMode
                 Assert.That(cinematic.Starts, Is.EqualTo(3 - i));
                 yield return Until(() => run.State.Phase == RunPhase.Playing, "An intermediate life did not respawn.");
                 yield return Until(() => !defense.IsInvulnerable && motor.IsGrounded, "Respawn protection did not end.");
+                Assert.That(Object.FindObjectsByType<CobyObserver>(FindObjectsSortMode.None), Is.EqualTo(new[] { coby }));
                 if (i == 2)
                 {
                     Assert.That(Object.FindAnyObjectByType<PirateGunner>(), Is.SameAs(gunner));
@@ -1325,6 +1834,8 @@ namespace Game.Tests.PlayMode
 
             Press(Key.R);
             yield return Until(() => run == null, "R did not recreate the scene.");
+            var freshCoby = Object.FindObjectsByType<CobyObserver>(FindObjectsSortMode.None).Single();
+            Assert.That(freshCoby.GetComponent<ObserverMotor>().Position, Is.EqualTo(cobySpawn));
             var freshRun = Object.FindAnyObjectByType<PrototypeRun>();
             var freshEnemy = PrimarySwordsman();
             Assert.That(freshRun.State.Lives, Is.EqualTo(3));

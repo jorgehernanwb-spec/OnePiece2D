@@ -27,6 +27,14 @@ namespace Game.Combat
         public DamageReceiver SelectedTarget { get; private set; }
         public bool Consumed { get; private set; }
 
+        internal bool TryGetApproach(Vector2 point, float lookAhead, out Vector2 closest)
+        {
+            Vector2 origin = transform.position;
+            float ahead = Vector2.Dot(point - origin, direction);
+            closest = origin + direction * Mathf.Clamp(ahead, 0f, Mathf.Min(remaining, speed * lookAhead));
+            return !Consumed && ahead > 0f;
+        }
+
         public static CombatProjectile Spawn(string name, DamageReceiver source, Vector2 origin, Vector2 heading,
             float speed, float range, float damage, float reflectionRange, LayerMask terrain, Sprite sprite)
         {

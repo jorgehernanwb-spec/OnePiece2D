@@ -1,0 +1,21 @@
+COBY-003 — 12 sprites de movilidad (prototipo)
+
+Contenido:
+Jump/Jump_01.png a Jump_04.png — impulso, ascenso y salto
+Fall/Fall_01.png a Fall_04.png — descenso en el aire
+Land/Land_01.png a Land_04.png — contacto con el suelo y recuperación
+
+Todos los archivos son PNG RGBA 512x384, fondo transparente.
+Escala visual normalizada para coincidir con Idle (altura aproximada 214 píxeles en la pose erguida).
+Punto de referencia gráfico: eje X central 256, línea de apoyo Y 326 en todos los fotogramas.
+PPU recomendado: 160 (el mismo de COBY-002).
+
+Importante: estos son sprites gráficos, no implementan el salto ni sus colisiones.
+La posición vertical de Coby durante Jump/Fall debe controlarla la física de Unity;
+no agregar desplazamientos de raíz a los clips ni modificar la escala del prefab.
+Usar Pixel Art / Point Filter, compresión sin pérdida si se puede.
+Orientar a izquierda con flipX, no crear nuevas imágenes espejadas.
+
+Validar visualmente cada animación en Game View antes de darlas por terminadas.
+Los fotogramas se obtuvieron de un atlas de referencia y se limpiaron para quitar
+los artefactos semitransparentes del fondo generado.
