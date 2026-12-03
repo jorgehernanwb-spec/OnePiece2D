@@ -11,6 +11,7 @@ namespace Game.Enemies
         [SerializeField, Min(0f)] private float desiredSeparation = 0.85f;
         [SerializeField, Min(0f)] private float approachDistance = 2.2f;
         [SerializeField, Min(0.1f)] private float activationRadius = 9f;
+        [SerializeField, Min(0f)] private float westPursuitExtension;
 
         private readonly AttackTurnQueue<EncounterPirate> turns = new();
         private PrototypeMovementBounds playerBounds;
@@ -43,6 +44,15 @@ namespace Game.Enemies
 
         public bool IsActiveFor(Vector2 target) =>
             (target - (Vector2)transform.position).sqrMagnitude <= activationRadius * activationRadius;
+
+        public bool IsWithinPursuitZone(Vector2 target, float margin)
+        {
+            float radius = activationRadius + margin;
+            Vector2 delta = target - (Vector2)transform.position;
+            // Extend the engaged zone along the deck without stretching its height.
+            delta.x -= Mathf.Clamp(delta.x, -westPursuitExtension, 0f);
+            return delta.sqrMagnitude <= radius * radius;
+        }
 
         public bool TryAttack(EncounterPirate member, double now) =>
             turns.TryAcquire(member, now, maximumAttackers);

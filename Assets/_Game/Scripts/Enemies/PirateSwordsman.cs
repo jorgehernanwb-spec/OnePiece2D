@@ -9,6 +9,10 @@ namespace Game.Enemies
     public sealed class PirateSwordsman : EncounterPirate
     {
         [SerializeField, Min(0.1f)] private float detectionRange = 5f;
+        [SerializeField, Min(0.1f)] private float pursuitRange = 7f;
+        [SerializeField, Min(0f)] private float pursuitZoneMargin = 3f;
+        [SerializeField, Min(0f)] private float pursuitExitGrace = 1f;
+        [SerializeField, Min(0f)] private float sightGrace = 0.8f;
         [SerializeField, Min(0.1f)] private float attackRange = 1.13f;
         [SerializeField, Min(0)] private float attackHeightTolerance = 0.65f;
         [SerializeField, Min(0.02f)] private float fallDuration = 0.40f;
@@ -28,6 +32,9 @@ namespace Game.Enemies
         private double settledAt = -1;
         private float stateDuration;
         private float reactionVelocity;
+        private bool hasTarget;
+        private double outsideSince = -1;
+        private double lastSightAt;
 
         public SwordsmanState State { get; private set; }
 
@@ -53,7 +60,7 @@ namespace Game.Enemies
             }
         }
 
-        protected override void ResetAction() => SetState(SwordsmanState.Idle);
+        protected override void ResetAction() => StopPursuit();
 
         private void FixedUpdate()
         {
@@ -164,40 +171,55 @@ namespace Game.Enemies
         {
             if (target == null || !target.IsAvailableForCombat)
             {
-                encounter?.Release(this);
-                SetState(SwordsmanState.Idle);
-                motor.Stop();
+                StopPursuit();
                 return;
             }
 
-            Vector2 delta = target.ProjectileAimPoint - motor.Position;
-            if (delta.sqrMagnitude > detectionRange * detectionRange ||
-                (encounter != null && !encounter.IsActiveFor(target.ProjectileAimPoint)))
+            Vector2 aim = target.ProjectileAimPoint;
+            Vector2 delta = aim - motor.Position;
+            float range = hasTarget ? Mathf.Max(detectionRange, pursuitRange) : detectionRange;
+            bool inZone = encounter == null || (hasTarget
+                ? encounter.IsWithinPursuitZone(aim, pursuitZoneMargin)
+                : encounter.IsActiveFor(aim));
+            if (delta.sqrMagnitude > range * range || !inZone)
             {
                 encounter?.Release(this);
-                SetState(SwordsmanState.Idle);
                 motor.Stop();
+                if (outsideSince < 0)
+                    outsideSince = now;
+                if (!hasTarget || now - outsideSince >= pursuitExitGrace)
+                    StopPursuit();
                 return;
             }
 
-            motor.Face(delta.x);
-            bool visible = motor.HasSight(target.ProjectileAimPoint);
+            outsideSince = -1;
+            bool visible = motor.HasSight(aim);
             bool higher = delta.y > 0.45f;
             var feet = new Vector2(targetCollider.bounds.center.x, targetCollider.bounds.min.y);
             if (jump != null && higher && jump.TryLaunch(feet, requireRise: true))
             {
+                hasTarget = true;
+                lastSightAt = now;
+                motor.Face(delta.x);
                 SetState(SwordsmanState.Jump);
                 return;
             }
 
-            if (!visible && !higher)
+            if (!visible)
             {
                 encounter?.Release(this);
                 motor.Stop();
-                SetState(SwordsmanState.Idle);
+                if (!hasTarget || now - lastSightAt >= sightGrace)
+                    StopPursuit();
+                else
+                    SetState(SwordsmanState.Chase);
                 return;
             }
-            if (visible && Mathf.Abs(delta.x) <= attackRange && Mathf.Abs(delta.y) <= attackHeightTolerance)
+
+            lastSightAt = now;
+            hasTarget = true;
+            motor.Face(delta.x);
+            if (Mathf.Abs(delta.x) <= attackRange && Mathf.Abs(delta.y) <= attackHeightTolerance)
             {
                 motor.Stop();
                 bool ready = motor.Supported && sword.IsReady(now);
@@ -215,8 +237,17 @@ namespace Game.Enemies
 
             encounter?.Release(this);
             SetState(SwordsmanState.Chase);
-            if (!motor.Chase(encounter != null ? encounter.ApproachSpeed(this, motor.Position, delta) : 1f) && visible && jump != null && jump.TryLaunch(feet, requireRise: false))
+            if (!motor.Chase(encounter != null ? encounter.ApproachSpeed(this, motor.Position, delta) : 1f) && jump != null && jump.TryLaunch(feet, requireRise: false))
                 SetState(SwordsmanState.Jump);
+        }
+
+        private void StopPursuit()
+        {
+            hasTarget = false;
+            outsideSince = -1;
+            encounter?.Release(this);
+            motor.Stop();
+            SetState(SwordsmanState.Idle);
         }
 
         private void SetState(SwordsmanState next, float duration = 0f)

@@ -1,0 +1,5 @@
+COBY-002 — Sprites provisionales de Coby
+24 PNG RGBA individuales de 512x384 px.
+Idle: 6, Walk: 8, Look: 4, ScaredCover: 6.
+Usar el mismo PPU en todos los frames; calibrar escala y pivote en Unity contra Luffy.
+Sprites derivados de la hoja visual aprobada; comprobar proporciones y transparencia en Game View.
