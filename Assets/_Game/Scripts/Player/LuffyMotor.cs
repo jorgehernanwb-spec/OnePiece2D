@@ -21,6 +21,7 @@ namespace Game.Player
         private double punchPushUntil;
 
         public bool HoldCrouchForAttack { get; set; }
+        internal bool SpecialActionLocked { get; set; }
         public bool CrouchRequested => controls.CrouchHeld;
         public bool IsGrounded { get; private set; }
         public bool IsCrouching { get; private set; }
@@ -42,16 +43,16 @@ namespace Game.Player
             var velocity = body.linearVelocity;
             IsGrounded = !awaitingRespawnContacts && velocity.y <= 0.01f && groundCheck.HasSupport();
             awaitingRespawnContacts = false;
-            SetCrouching(IsGrounded && (CrouchRequested || HoldCrouchForAttack));
+            SetCrouching(IsGrounded && !SpecialActionLocked && (CrouchRequested || HoldCrouchForAttack));
 
-            float horizontal = IsCrouching ? 0f : controls.Horizontal;
+            float horizontal = IsCrouching || SpecialActionLocked ? 0f : controls.Horizontal;
             velocity.x = horizontal * walkSpeed;
             if (Time.fixedTimeAsDouble < punchPushUntil)
                 velocity.x += punchPushSpeed;
             if (Mathf.Abs(horizontal) > 0.01f)
                 FacingDirection = horizontal < 0f ? -1 : 1;
 
-            if (controls.ConsumeJump() && IsGrounded && !IsCrouching)
+            if (controls.ConsumeJump() && IsGrounded && !IsCrouching && !SpecialActionLocked)
             {
                 velocity.y = jumpSpeed;
                 IsGrounded = false;

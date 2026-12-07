@@ -1,0 +1,282 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Collections.Generic;
+using Game.Combat;
+using Game.Enemies;
+using Game.Npc;
+using Game.Player;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed class LuffyBazookaTests
+    {
+        private LuffyBazooka bazooka;
+        private LuffyPistol pistol;
+        private LuffyGatlingGun gatling;
+        private LuffySpecialPowers powers;
+        private LuffyCombat combat;
+        private LuffyDefense defense;
+        private LuffyMotor motor;
+        private Rigidbody2D body;
+        private AttackHitbox hitbox;
+        private AlvidaBoss boss;
+        private TrainingTarget target;
+        private Keyboard keyboard;
+        private bool previousRunInBackground;
+        private InputSettings.BackgroundBehavior previousFocus;
+        private InputSettings.EditorInputBehaviorInPlayMode previousRouting;
+
+        [UnitySetUp]
+        public IEnumerator LoadPreview()
+        {
+            previousRunInBackground = Application.runInBackground;
+            previousFocus = InputSystem.settings.backgroundBehavior;
+            previousRouting = InputSystem.settings.editorInputBehaviorInPlayMode;
+            Application.runInBackground = true;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/_Game/Scenes/BazookaCombatPreview.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            keyboard = InputSystem.AddDevice<Keyboard>();
+            bazooka = Object.FindAnyObjectByType<LuffyBazooka>();
+            Assert.That(bazooka, Is.Not.Null);
+            pistol = bazooka.GetComponent<LuffyPistol>();
+            gatling = bazooka.GetComponent<LuffyGatlingGun>();
+            powers = bazooka.GetComponent<LuffySpecialPowers>();
+            combat = bazooka.GetComponent<LuffyCombat>();
+            defense = bazooka.GetComponent<LuffyDefense>();
+            motor = bazooka.GetComponent<LuffyMotor>();
+            body = bazooka.GetComponent<Rigidbody2D>();
+            hitbox = bazooka.GetComponent<AttackHitbox>();
+            target = Object.FindAnyObjectByType<TrainingTarget>();
+            boss = Object.FindAnyObjectByType<AlvidaBoss>();
+            yield return Until(() => motor.IsGrounded, "Luffy did not reach the deck.");
+        }
+
+        [UnityTearDown]
+        public IEnumerator RestoreInput()
+        {
+            if (keyboard != null)
+                InputSystem.RemoveDevice(keyboard);
+            InputSystem.settings.backgroundBehavior = previousFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = previousRouting;
+            Application.runInBackground = previousRunInBackground;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator RealSequenceUnlocksBazookaAndChargesItOnce()
+        {
+            Press(Key.U);
+            yield return new WaitForSeconds(0.08f);
+            Assert.That(bazooka.Phase, Is.EqualTo(BazookaPhase.Idle));
+            Assert.That(powers.Energy, Is.EqualTo(100f));
+            Assert.That(powers.NextRequiredPower, Is.EqualTo(SpecialPower.Pistol));
+            yield return PlayPistol();
+            Press(Key.U);
+            yield return new WaitForSeconds(0.08f);
+            Assert.That(bazooka.Phase, Is.EqualTo(BazookaPhase.Idle));
+            Assert.That(powers.Energy, Is.EqualTo(80f));
+            Assert.That(powers.NextRequiredPower, Is.EqualTo(SpecialPower.GatlingGun));
+            yield return PlayGatling();
+            yield return Until(() => powers.Inspect(SpecialPower.Bazooka).Ready, "Bazooka energy did not recover.");
+            float energy = powers.Energy;
+            var phases = new List<BazookaPhase>();
+            bazooka.PhaseChanged += phases.Add;
+
+            Press(Key.U);
+            yield return Until(() => bazooka.Phase == BazookaPhase.Preparation, "Bazooka did not start.");
+            Assert.That(powers.Energy, Is.EqualTo(energy - 50f).Within(1f));
+            Assert.That(powers.NextRequiredPower, Is.Null);
+            Assert.That(powers.Inspect(SpecialPower.Bazooka).CooldownRemaining, Is.EqualTo(6d).Within(0.05d));
+            Assert.That(powers.Inspect(SpecialPower.Pistol).Unlocked, Is.True);
+            Assert.That(powers.Inspect(SpecialPower.GatlingGun).Unlocked, Is.True);
+            Assert.That(target.HitCount, Is.EqualTo(9));
+
+            yield return Until(() => bazooka.Phase == BazookaPhase.Impact, "Bazooka did not reach impact.");
+            Assert.That(target.HitCount, Is.EqualTo(10));
+            Assert.That(target.LastHit.Damage, Is.EqualTo(65f));
+            Assert.That(target.LastHit.Reaction, Is.EqualTo(HitReaction.Knockback));
+            Assert.That(target.LastHit.Delivery, Is.EqualTo(HitDelivery.Bazooka));
+            yield return Until(() => bazooka.Phase == BazookaPhase.Idle, "Bazooka did not recover.");
+            Assert.That(target.HitCount, Is.EqualTo(10));
+            Assert.That(hitbox.IsActive, Is.False);
+            Assert.That(phases, Is.EqualTo(new[] { BazookaPhase.Preparation, BazookaPhase.Extension, BazookaPhase.Impact,
+                BazookaPhase.Retraction, BazookaPhase.Recovery, BazookaPhase.Idle }));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthenticBazookaCanOpenVulnerabilityButOnlyALaterHitFinishes()
+        {
+            yield return PlayPistol();
+            yield return PlayGatling();
+            var extra = boss.gameObject.AddComponent<BoxCollider2D>();
+            extra.isTrigger = true;
+            extra.offset = Vector2.up * 0.9f;
+            extra.size = new Vector2(1f, 1.7f);
+            Physics2D.SyncTransforms();
+
+            boss.ReceiveHit(new AttackHit(700f, Vector2.zero, HitReaction.Stagger, 0f));
+            Assert.That(boss.Health, Is.EqualTo(50f));
+            yield return Turn(-1);
+            yield return Until(() => powers.Inspect(SpecialPower.Bazooka).Ready, "Bazooka was not ready.");
+            int defeats = 0;
+            boss.Defeated += () => defeats++;
+
+            yield return PlayBazooka();
+            Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Vulnerable));
+            Assert.That(boss.Health, Is.EqualTo(1f));
+            Assert.That(defeats, Is.Zero);
+
+            var funding = bazooka.GetComponent<AlvidaFinisherFunding>();
+            Assert.That(funding.IsAvailable, Is.True);
+            Press();
+            yield return null;
+            yield return Until(() => powers.Inspect(SpecialPower.Bazooka).Ready, "Bazooka could not be retried.");
+            yield return PlayBazooka();
+
+            Assert.That(boss.Health, Is.Zero);
+            Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Defeated));
+            Assert.That(defeats, Is.EqualTo(1));
+            Assert.That(funding.IsAvailable, Is.False);
+            Assert.That(boss.GetComponent<AlvidaCombat>().TryStartAttack(AlvidaAttack.Sweep), Is.False);
+            Assert.That(boss.GetComponent<Rigidbody2D>().linearVelocityX, Is.EqualTo(0f).Within(0.01f));
+        }
+
+        [UnityTest]
+        public IEnumerator FundedMissLeavesAlvidaVulnerableAndRealRetryWorksAfterCooldown()
+        {
+            boss.ReceiveHit(new AttackHit(800f, Vector2.zero, HitReaction.Stagger, 0f));
+            yield return PlayPistol();
+            yield return PlayGatling();
+            // Gatling completes before regeneration starts; commit Bazooka before the missing energy returns.
+            Assert.That(powers.Inspect(SpecialPower.Bazooka).UsesFinisherFunding, Is.True);
+            Press(Key.U);
+            yield return Until(() => bazooka.Phase == BazookaPhase.Preparation, "Funded launch did not start.");
+            Assert.That(powers.Energy, Is.Zero);
+            Assert.That(bazooka.Facing, Is.EqualTo(1));
+            Assert.That(boss.Health, Is.EqualTo(1f));
+            yield return Until(() => bazooka.Phase == BazookaPhase.Idle, "Miss did not recover.");
+            Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Vulnerable));
+            Assert.That(powers.Inspect(SpecialPower.Bazooka).Ready, Is.False);
+            yield return Turn(-1);
+            yield return Until(() => powers.Inspect(SpecialPower.Bazooka).Ready, "The miss blocked retry.");
+            yield return PlayBazooka();
+            Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Defeated));
+        }
+
+        [UnityTest]
+        public IEnumerator ForwardHitDeduplicatesAndExcludesOutOfRangeAndCoby()
+        {
+            yield return PlayPistol();
+            yield return PlayGatling();
+            var secondCollider = target.gameObject.AddComponent<BoxCollider2D>();
+            secondCollider.isTrigger = true;
+            secondCollider.size = target.GetComponent<BoxCollider2D>().size;
+            var far = CloneTarget(3.65f);
+            var rear = CloneTarget(-0.7f);
+            var overlapping = rear.gameObject.AddComponent<BoxCollider2D>();
+            overlapping.offset = Vector2.right * 2f;
+            overlapping.isTrigger = true;
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            Assert.That(coby, Is.Not.Null);
+            coby.enabled = false;
+            var cobyBody = coby.GetComponent<Rigidbody2D>();
+            cobyBody.position = new Vector2(2f, 0.95f);
+            coby.gameObject.AddComponent<BoxCollider2D>().isTrigger = true;
+            Physics2D.SyncTransforms();
+
+            yield return Until(() => powers.Inspect(SpecialPower.Bazooka).Ready, "Bazooka was not ready.");
+            yield return PlayBazooka();
+            Assert.That(target.HitCount, Is.EqualTo(10));
+            Assert.That(far.HitCount, Is.Zero);
+            Assert.That(rear.HitCount, Is.Zero);
+            Assert.That(coby.GetComponent<DamageReceiver>(), Is.Null);
+            Assert.That(cobyBody.position.x, Is.EqualTo(2f).Within(0.01f));
+        }
+
+        [UnityTest]
+        public IEnumerator GuardRejectsBazookaAndRespawnCancelsItsLiveWindow()
+        {
+            yield return PlayPistol();
+            yield return PlayGatling();
+            yield return Until(() => powers.Inspect(SpecialPower.Bazooka).Ready, "Bazooka was not ready.");
+            Press(Key.LeftShift);
+            yield return Until(() => defense.IsGuarding, "Luffy did not guard.");
+            float energy = powers.Energy;
+            Press(Key.LeftShift, Key.U);
+            yield return new WaitForSeconds(0.09f);
+            Assert.That(bazooka.Phase, Is.EqualTo(BazookaPhase.Idle));
+            Assert.That(powers.Energy, Is.GreaterThanOrEqualTo(energy));
+            Assert.That(defense.Stamina, Is.EqualTo(100f));
+            Assert.That(powers.NextRequiredPower, Is.EqualTo(SpecialPower.Bazooka));
+            Press();
+            yield return Until(() => !defense.IsGuarding, "Guard did not release.");
+
+            Press(Key.U);
+            yield return Until(() => hitbox.IsActive, "Bazooka did not open its hitbox.");
+            int hits = target.HitCount;
+            bazooka.GetComponent<PrototypeMovementBounds>().RespawnAtStart();
+            Assert.That(bazooka.Phase, Is.EqualTo(BazookaPhase.Idle));
+            Assert.That(hitbox.IsActive, Is.False);
+            Assert.That(combat.IsAttacking, Is.False);
+            Assert.That(defense.Stamina, Is.EqualTo(100f));
+            Assert.That(powers.NextRequiredPower, Is.Null);
+            Assert.That(powers.Inspect(SpecialPower.Bazooka).CooldownRemaining, Is.GreaterThan(0d));
+            yield return new WaitForSeconds(0.35f);
+            Assert.That(target.HitCount, Is.EqualTo(hits));
+        }
+
+        private IEnumerator PlayPistol()
+        {
+            Press(Key.L);
+            yield return Until(() => pistol.Phase == PistolPhase.Preparation, "Pistol did not start.");
+            yield return Until(() => pistol.Phase == PistolPhase.Idle, "Pistol did not finish.");
+        }
+
+        private IEnumerator PlayGatling()
+        {
+            Press(Key.I);
+            yield return Until(() => gatling.Phase == GatlingPhase.Preparation, "Gatling did not start.");
+            yield return Until(() => gatling.Phase == GatlingPhase.Idle, "Gatling did not finish.");
+        }
+
+        private IEnumerator PlayBazooka()
+        {
+            Press(Key.U);
+            yield return Until(() => bazooka.Phase == BazookaPhase.Preparation, "Bazooka did not start.");
+            yield return Until(() => bazooka.Phase == BazookaPhase.Idle, "Bazooka did not finish.");
+        }
+
+        private IEnumerator Turn(int facing)
+        {
+            Press(facing < 0 ? Key.LeftArrow : Key.RightArrow);
+            yield return Until(() => motor.FacingDirection == facing, "Luffy did not turn.");
+            Press();
+            yield return Until(() => Mathf.Abs(body.linearVelocityX) < 0.01f, "Luffy did not stop.");
+        }
+
+        private TrainingTarget CloneTarget(float x) =>
+            Object.Instantiate(target.gameObject, new Vector3(x, target.transform.position.y, 0f),
+                Quaternion.identity).GetComponent<TrainingTarget>();
+
+        private void Press(params Key[] keys) => InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+
+        private static IEnumerator Until(System.Func<bool> condition, string message)
+        {
+            double deadline = Time.timeAsDouble + 9d;
+            while (!condition() && Time.timeAsDouble < deadline)
+                yield return new WaitForFixedUpdate();
+            Assert.That(condition(), Is.True, message);
+        }
+    }
+}
+#endif

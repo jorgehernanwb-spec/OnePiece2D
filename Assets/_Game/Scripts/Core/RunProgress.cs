@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using Game.Combat;
 
 namespace Game
 {
@@ -37,6 +38,10 @@ namespace Game
         private readonly Dictionary<string, RunItemRecord> items = new();
         private readonly HashSet<string> zones = new();
         private readonly HashSet<string> waves = new();
+        private SpecialPowerState specialPowers;
+
+        public SpecialPowerState GetOrCreateSpecialPowers(SpecialPowerSettings settings) =>
+            specialPowers ??= new SpecialPowerState(settings);
 
         public bool DeclareEnemy(string id) => enemies.TryAdd(id, new EnemyRunRecord(EnemySpawnState.Pending, 0f));
 

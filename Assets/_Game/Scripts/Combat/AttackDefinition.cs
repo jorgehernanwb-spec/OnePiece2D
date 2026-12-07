@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Game.Combat
 {
     public enum AttackKind { PunchA, PunchB, Kick, Sweep, AirKick, CrouchPunch, CrouchKick }
-    public enum HitDelivery { Standard, Sword, ElasticAirKick, PiratePunch }
+    public enum HitDelivery { Standard, Sword, ElasticAirKick, PiratePunch, Bazooka }
     public enum HitReaction { Stagger, Knockback, Knockdown }
 
     public readonly struct AttackHit

@@ -52,9 +52,11 @@ namespace Game.Combat
         private double startedAt;
         private bool alternatePunch;
         private bool airKickSpent;
+        private MonoBehaviour specialOwner;
 
         public event Action<AttackKind, float> AttackStarted;
-        public bool IsAttacking => current != null;
+        public bool IsAttacking => current != null || specialOwner != null;
+        internal bool IsBasicAttacking => current != null;
         public int Facing { get; private set; }
 
         private void Awake()
@@ -85,8 +87,31 @@ namespace Game.Combat
 
         private void Queue(AttackButton button)
         {
-            if (defense == null || !defense.IsRequested)
+            if (specialOwner == null && (defense == null || !defense.IsRequested))
                 buffer.Queue(button, Time.timeAsDouble, inputBuffer);
+        }
+
+        internal bool TryBeginSpecial(MonoBehaviour owner)
+        {
+            if (!isActiveAndEnabled || owner == null || IsAttacking)
+                return false;
+
+            specialOwner = owner;
+            motor.SpecialActionLocked = true;
+            buffer.Clear();
+            combo = default;
+            return true;
+        }
+
+        internal bool OwnsSpecial(MonoBehaviour owner) => specialOwner == owner;
+
+        internal void EndSpecial(MonoBehaviour owner)
+        {
+            if (!OwnsSpecial(owner))
+                return;
+
+            specialOwner = null;
+            motor.SpecialActionLocked = false;
         }
 
         private void FixedUpdate()
@@ -94,6 +119,8 @@ namespace Game.Combat
             double now = Time.fixedTimeAsDouble;
             if (motor.IsGrounded)
                 airKickSpent = false;
+            if (specialOwner != null)
+                return;
 
             if (current != null && now - startedAt >= current.duration)
             {
@@ -180,6 +207,8 @@ namespace Game.Combat
 
         private void ResetCombat()
         {
+            specialOwner = null;
+            motor.SpecialActionLocked = false;
             current = null;
             buffer.Clear();
             combo = default;

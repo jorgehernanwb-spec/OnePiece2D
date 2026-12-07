@@ -170,7 +170,7 @@ namespace Game.Player
 
         private bool UpdateDefense()
         {
-            if (defense == null || (showingAttack && combat.IsAttacking))
+            if (defense == null || (showingAttack && combat.IsBasicAttacking))
                 return false;
 
             bool reflection = defense.IsRequested && defense.IsReflecting;
@@ -198,7 +198,7 @@ namespace Game.Player
 
         private void UpdateHat()
         {
-            if (showingAttack && combat.IsAttacking)
+            if (showingAttack && combat.IsBasicAttacking)
                 return;
 
             if (showingAttack)

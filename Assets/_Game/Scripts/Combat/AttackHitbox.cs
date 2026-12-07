@@ -39,7 +39,7 @@ namespace Game.Combat
         }
 
         public void SampleArea(AttackDefinition definition, Vector2 center, Vector2 size, int facing,
-            HitDelivery delivery = HitDelivery.Standard)
+            HitDelivery delivery = HitDelivery.Standard, bool frontOnly = false)
         {
             IsActive = size.x > 0f && size.y > 0f;
             if (!IsActive)
@@ -49,13 +49,22 @@ namespace Game.Combat
             var filter = new ContactFilter2D { useTriggers = true };
             filter.SetLayerMask(targetLayers);
             Physics2D.OverlapBox(center, size, 0f, filter, overlaps);
+            Vector2 origin = sourceBody != null ? sourceBody.position : (Vector2)transform.position;
             foreach (var overlap in overlaps)
             {
                 var receiver = overlap.GetComponentInParent<DamageReceiver>();
                 if (CombatRules.CanAffect(source != null ? source.Team : null, source, receiver)
+                    && (!frontOnly || IsAhead(receiver, overlap.attachedRigidbody, origin.x, facing))
                     && hitTargets.Add(receiver))
-                    receiver.ReceiveHit(definition.CreateHit(facing, delivery, sourceBody != null ? sourceBody.position : (Vector2)transform.position));
+                    receiver.ReceiveHit(definition.CreateHit(facing, delivery, origin));
             }
+        }
+
+        private static bool IsAhead(DamageReceiver receiver, Rigidbody2D body, float originX, int facing)
+        {
+            float targetX = body != null && body.gameObject == receiver.gameObject
+                ? body.position.x : receiver.ProjectileAimPoint.x;
+            return (targetX - originX) * facing > 0f;
         }
 
         public void EndAttack() => IsActive = false;
