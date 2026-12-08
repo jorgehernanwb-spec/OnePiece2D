@@ -3,6 +3,7 @@ using Game.Combat;
 using Game.Enemies;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,6 +13,49 @@ namespace Game.Tests.EditMode
     public sealed class AlvidaCombatAssetTests
     {
         private const string ScenePath = "Assets/_Game/Scenes/AlvidaCombatPreview.unity";
+
+        [TestCase("Sweep", 0.84f, new[] { 0f, 0.12f, 0.24f, 0.36f, 0.44f, 0.52f, 0.64f, 0.74f })]
+        [TestCase("Smash", 1.40f, new[] { 0f, 0.20f, 0.44f, 0.70f, 0.75f, 0.82f, 1.01f, 1.20f })]
+        [TestCase("Impact", 1.43f, new[] { 0f, 0.22f, 0.44f, 0.55f, 0.73f, 1.08f })]
+        public void AttackClipUsesItsSpritesAtTheCombatPhaseBoundaries(string attack, float duration, float[] times)
+        {
+            const string path = "Assets/_Game/Art/Characters/Alvida/ALVIDA-011";
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{path}/Alvida_{attack}.anim");
+            Assert.That(clip, Is.Not.Null);
+            Assert.That(clip.isLooping, Is.False);
+            Assert.That(clip.length, Is.EqualTo(duration).Within(0.001f));
+            Assert.That(clip.events, Is.Empty);
+            var binding = AnimationUtility.GetObjectReferenceCurveBindings(clip).Single();
+            Assert.That(binding.type, Is.EqualTo(typeof(SpriteRenderer)));
+            Assert.That(binding.path, Is.Empty);
+            Assert.That(binding.propertyName, Is.EqualTo("m_Sprite"));
+            var keys = AnimationUtility.GetObjectReferenceCurve(clip, binding);
+            Assert.That(keys, Has.Length.EqualTo(times.Length));
+            for (int i = 0; i < times.Length; i++)
+            {
+                string assetPath = $"{path}/{attack}/{attack}_{i + 1:00}.png";
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+                Assert.That(sprite, Is.Not.Null, assetPath);
+                Assert.That(keys[i].value, Is.SameAs(sprite));
+                Assert.That(keys[i].time, Is.EqualTo(times[i]).Within(0.001f));
+                Assert.That(sprite.rect.size, Is.EqualTo(new Vector2(768f, 512f)), assetPath);
+                Assert.That(sprite.pivot, Is.EqualTo(new Vector2(384f, 37f)), assetPath);
+                Assert.That(sprite.pixelsPerUnit, Is.EqualTo(206f), assetPath);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(assetPath);
+                Assert.That(importer.spriteImportMode, Is.EqualTo(SpriteImportMode.Single), assetPath);
+                Assert.That(importer.filterMode, Is.EqualTo(FilterMode.Point), assetPath);
+                Assert.That(importer.textureCompression, Is.EqualTo(TextureImporterCompression.Uncompressed), assetPath);
+                Assert.That(importer.alphaIsTransparency, Is.True, assetPath);
+            }
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/AlvidaMovementPreview.prefab");
+            Assert.That(prefab.GetComponent<AlvidaAttackPresentation>(), Is.Not.Null);
+            var controller = (AnimatorController)prefab.GetComponent<Animator>().runtimeAnimatorController;
+            var state = controller.layers[0].stateMachine.states.Single(item => item.state.name == attack).state;
+            Assert.That(state.motion, Is.SameAs(clip));
+            Assert.That(state.timeParameterActive, Is.True);
+            Assert.That(state.timeParameter, Is.EqualTo($"{attack}Time"));
+        }
 
         [Test]
         public void PreviewIsIndependentAndUsesTheMovementPrefabAndRealDefense()

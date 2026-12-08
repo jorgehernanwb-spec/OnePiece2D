@@ -73,6 +73,21 @@ namespace Game.Enemies
         public AlvidaAttackPhase Phase { get; private set; }
         public Rect AttackArea => Phase == AlvidaAttackPhase.Idle ? default : profile.Area(body.position, facing);
 
+        internal float PhaseProgress
+        {
+            get
+            {
+                float duration = Phase switch
+                {
+                    AlvidaAttackPhase.Anticipation => profile.anticipation,
+                    AlvidaAttackPhase.Active => profile.active,
+                    AlvidaAttackPhase.Recovery => profile.recovery,
+                    _ => 0f
+                };
+                return duration > 0f ? Mathf.Clamp01(1f - (float)(phaseEnd - Time.timeAsDouble) / duration) : 0f;
+            }
+        }
+
         public AlvidaAttackProfile Profile(AlvidaAttack attack) => attack switch
         {
             AlvidaAttack.Sweep => sweep,

@@ -40,8 +40,8 @@ namespace Game.Tests.PlayMode
             Assert.That(body.linearVelocityX, Is.EqualTo(1.55f).Within(0.02f));
             Assert.That(sprite.flipX, Is.False);
             Assert.That(animator.GetBool("Walking"), Is.True);
-            Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"), Is.True);
-            Assert.That(sprite.sprite.name, Does.StartWith("Idle_"));
+            Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Walk"), Is.True);
+            Assert.That(sprite.sprite.name, Does.StartWith("Walk_"));
 
             yield return Steps(110);
             Assert.That(alvida.Target.position.x - body.position.x, Is.EqualTo(1.8f).Within(0.035f));

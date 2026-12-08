@@ -64,12 +64,86 @@ namespace Game.Tests.PlayMode
             VerifyDamageAndTiming(AlvidaAttack.Sweep, 16f);
 
         [UnityTest]
+        public IEnumerator SweepShowsItsPhaseSpritesAndMirrorsWhenFacingLeft()
+        {
+            var renderer = combat.GetComponent<SpriteRenderer>();
+            var animator = combat.GetComponent<Animator>();
+            Assert.That(combat.TryStartAttack(AlvidaAttack.Sweep), Is.True);
+            yield return ExpectAttackFrame(renderer, AlvidaAttack.Sweep, AlvidaAttackPhase.Anticipation, 1, 3);
+            Assert.That(renderer.flipX, Is.False);
+            Assert.That(defender.Health, Is.EqualTo(100f));
+            yield return ExpectAttackFrame(renderer, AlvidaAttack.Sweep, AlvidaAttackPhase.Active, 4, 5);
+            Assert.That(defender.Health, Is.EqualTo(84f));
+            yield return ExpectAttackFrame(renderer, AlvidaAttack.Sweep, AlvidaAttackPhase.Recovery, 6, 8);
+            yield return Until(() => combat.Phase == AlvidaAttackPhase.Idle
+                && animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"));
+
+            luffyBody.position = new Vector2(alvidaBody.position.x - 1.8f, luffyBody.position.y);
+            Physics2D.SyncTransforms();
+            Assert.That(combat.TryStartAttack(AlvidaAttack.Sweep), Is.True);
+            yield return ExpectAttackFrame(renderer, AlvidaAttack.Sweep, AlvidaAttackPhase.Anticipation, 1, 3);
+            yield return ExpectAttackFrame(renderer, AlvidaAttack.Sweep, AlvidaAttackPhase.Active, 4, 5);
+            Assert.That(renderer.flipX, Is.True);
+            Assert.That(combat.AttackArea.xMax, Is.LessThan(alvidaBody.position.x));
+            combat.enabled = false;
+            yield return Until(() => !animator.GetCurrentAnimatorStateInfo(0).IsName("Sweep"));
+            Assert.That(renderer.sprite.name, Does.Not.StartWith("Sweep_"));
+        }
+
+        [UnityTest]
         public IEnumerator SmashUsesItsOwnTimingsAndDeals30Once() =>
             VerifyDamageAndTiming(AlvidaAttack.Smash, 30f);
 
         [UnityTest]
+        public IEnumerator SmashShowsTheRaisedMaceAndDustDuringActiveThenReturnsToIdle()
+        {
+            var renderer = combat.GetComponent<SpriteRenderer>();
+            var animator = combat.GetComponent<Animator>();
+            luffyBody.position = new Vector2(alvidaBody.position.x - 1.8f, luffyBody.position.y);
+            Physics2D.SyncTransforms();
+
+            Assert.That(combat.TryStartAttack(AlvidaAttack.Smash), Is.True);
+            yield return ExpectAttackFrame(renderer, AlvidaAttack.Smash, AlvidaAttackPhase.Anticipation, 1, 3);
+            Assert.That(defender.Health, Is.EqualTo(100f));
+            Assert.That(renderer.flipX, Is.True);
+            yield return ExpectAttackFrame(renderer, AlvidaAttack.Smash, AlvidaAttackPhase.Active, 4, 4);
+            Assert.That(defender.Health, Is.EqualTo(70f));
+            yield return ExpectAttackFrame(renderer, AlvidaAttack.Smash, AlvidaAttackPhase.Active, 5, 5);
+            Assert.That(renderer.flipX, Is.True);
+            Assert.That(combat.AttackArea.xMax, Is.LessThan(alvidaBody.position.x));
+            yield return ExpectAttackFrame(renderer, AlvidaAttack.Smash, AlvidaAttackPhase.Recovery, 6, 8);
+            yield return Until(() => combat.Phase == AlvidaAttackPhase.Idle
+                && animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"));
+            Assert.That(renderer.sprite.name, Does.StartWith("Idle_"));
+        }
+
+        [UnityTest]
         public IEnumerator ImpactUsesItsOwnTimingsAndDeals24Once() =>
             VerifyDamageAndTiming(AlvidaAttack.Impact, 24f);
+
+        [UnityTest]
+        public IEnumerator ImpactShowsTheDeckStrikeDuringActiveAndReturnsToIdleWhenFacingLeft()
+        {
+            var renderer = combat.GetComponent<SpriteRenderer>();
+            var animator = combat.GetComponent<Animator>();
+            luffyBody.position = new Vector2(alvidaBody.position.x - 1.8f, luffyBody.position.y);
+            Physics2D.SyncTransforms();
+
+            Assert.That(combat.TryStartAttack(AlvidaAttack.Impact), Is.True);
+            yield return ExpectAttackFrame(renderer, AlvidaAttack.Impact, AlvidaAttackPhase.Anticipation, 1, 3);
+            Assert.That(defender.Health, Is.EqualTo(100f));
+            Assert.That(renderer.flipX, Is.True);
+            yield return ExpectAttackFrame(renderer, AlvidaAttack.Impact, AlvidaAttackPhase.Active, 4, 4);
+            Assert.That(renderer.flipX, Is.True);
+            var profile = combat.Profile(AlvidaAttack.Impact);
+            Assert.That(combat.AttackArea.center.x, Is.EqualTo(alvidaBody.position.x - profile.offset.x).Within(0.001f));
+            Assert.That(defender.Health, Is.EqualTo(76f));
+            yield return ExpectAttackFrame(renderer, AlvidaAttack.Impact, AlvidaAttackPhase.Recovery, 5, 6);
+            Assert.That(defender.Health, Is.EqualTo(76f));
+            yield return Until(() => combat.Phase == AlvidaAttackPhase.Idle
+                && animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"));
+            Assert.That(renderer.sprite.name, Does.StartWith("Idle_"));
+        }
 
         [UnityTest]
         public IEnumerator SweepConsumesFrontGuardOnce() => VerifyGuard(AlvidaAttack.Sweep, 2.4f, 80f);
@@ -175,6 +249,15 @@ namespace Game.Tests.PlayMode
             yield return Until(() => alvidaBody.linearVelocityX > 0.2f);
             yield return new WaitForSeconds(0.8f);
             Assert.That(defender.Health, Is.EqualTo(100f));
+        }
+
+        private IEnumerator ExpectAttackFrame(SpriteRenderer renderer, AlvidaAttack attack, AlvidaAttackPhase phase,
+            int first, int last)
+        {
+            string[] frames = new string[last - first + 1];
+            for (int i = first; i <= last; i++)
+                frames[i - first] = $"{attack}_{i:00}";
+            yield return Until(() => combat.Phase == phase && System.Array.IndexOf(frames, renderer.sprite.name) >= 0);
         }
 
         private IEnumerator VerifyDamageAndTiming(AlvidaAttack attack, float damage)

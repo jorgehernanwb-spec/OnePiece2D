@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 2645451911061221231}
   - component: {fileID: 7336367715536482962}
   - component: {fileID: 6509881636782483241}
+  - component: {fileID: 7351678560412859702}
   m_Layer: 2
   m_Name: AlvidaMovementPreview
   m_TagString: Untagged
@@ -213,3 +214,16 @@ MonoBehaviour:
   stoppingDistance: 1.8
   resumeMargin: 0.25
   facingDeadZone: 0.12
+
+--- !u!114 &7351678560412859702
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 126979773396946741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1d7aa7ca25449e8ad54586f614503de, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.AlvidaAttackPresentation
