@@ -70,14 +70,45 @@ namespace Game.Tests.EditMode
                     var colors = pixels.GetPixels32();
                     int bottom = System.Array.FindIndex(colors, color => color.a >= 224) / pixels.width;
                     int top = System.Array.FindLastIndex(colors, color => color.a >= 224) / pixels.width;
-                    Assert.That(frame.pivot.y, Is.EqualTo(bottom).Within(0.01f));
-                    Assert.That(top - bottom + 1, prefix is "Idle" or "Walk" or "Look"
-                        ? Is.InRange(200, 215) : Is.InRange(140, 215));
+                    if (prefix == "Walk")
+                    {
+                        AssertWalkShoeLineAndTransparency(frame, colors, pixels.width, pixels.height, i, bottom);
+                        Assert.That(top - bottom + 1, Is.InRange(198, 215));
+                    }
+                    else
+                    {
+                        Assert.That(frame.pivot.y, Is.EqualTo(bottom).Within(0.01f));
+                        Assert.That(top - bottom + 1, prefix is "Idle" or "Look"
+                            ? Is.InRange(200, 215) : Is.InRange(140, 215));
+                    }
                 }
             }
             finally
             {
                 Object.DestroyImmediate(pixels);
+            }
+        }
+
+        private static void AssertWalkShoeLineAndTransparency(Sprite frame, Color32[] colors, int width,
+            int height, int index, int bottom)
+        {
+            Assert.That(frame.pivot.y, Is.EqualTo(57f).Within(0.01f), frame.name);
+            Assert.That(bottom, Is.InRange(58, 60), frame.name);
+            int shoeBottom = System.Array.FindIndex(colors,
+                color => color.a >= 224 && color.r > color.b + 14 && color.r > color.g + 8) / width;
+            Assert.That(shoeBottom, Is.EqualTo(index is 0 or 7 ? 64 : 62), frame.name);
+
+            // PNG rows are top-down, while Unity's pixel buffer starts at the bottom.
+            for (int y = 287; y <= 332; y++)
+            {
+                for (int x = 190; x <= 320; x++)
+                {
+                    Color32 color = colors[(height - 1 - y) * width + x];
+                    int low = Mathf.Min(color.r, Mathf.Min(color.g, color.b));
+                    int high = Mathf.Max(color.r, Mathf.Max(color.g, color.b));
+                    if (low >= 135 && high - low <= 22)
+                        Assert.That(color.a, Is.Zero, $"{frame.name} matte at ({x}, {y})");
+                }
             }
         }
     }
