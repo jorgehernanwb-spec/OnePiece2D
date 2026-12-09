@@ -114,6 +114,62 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator OrdinaryDamageShowsHitWithExistingFacingThenReturnsToIdle()
+        {
+            var animator = boss.GetComponent<Animator>();
+            var renderer = boss.GetComponent<SpriteRenderer>();
+            luffyBody.position = new Vector2(alvidaBody.position.x - 1.8f, luffyBody.position.y);
+            Physics2D.SyncTransforms();
+            yield return Until(() => renderer.flipX);
+
+            boss.ReceiveHit(Hit(8f));
+            yield return Until(() => animator.GetCurrentAnimatorStateInfo(0).IsName("Hit"));
+            Assert.That(renderer.sprite.name, Does.StartWith("Hit_"));
+            Assert.That(renderer.flipX, Is.True);
+            Assert.That(boss.Health, Is.EqualTo(742f));
+            Assert.That(combat.Phase, Is.EqualTo(AlvidaAttackPhase.Idle));
+            yield return Until(() => animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"));
+            Assert.That(renderer.sprite.name, Does.StartWith("Idle_"));
+        }
+
+        [UnityTest]
+        public IEnumerator AttackAndEncounterStatesTakePriorityOverHit()
+        {
+            var animator = boss.GetComponent<Animator>();
+            boss.ReceiveHit(Hit(8f));
+            yield return Until(() => animator.GetCurrentAnimatorStateInfo(0).IsName("Hit"));
+
+            Assert.That(combat.TryStartAttack(AlvidaAttack.Sweep), Is.True);
+            yield return Until(() => animator.GetCurrentAnimatorStateInfo(0).IsName("Sweep"));
+            boss.ReceiveHit(Hit(8f));
+            yield return Until(() => combat.Phase == AlvidaAttackPhase.Active);
+            Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Sweep"), Is.True);
+            Assert.That(luffy.Health, Is.EqualTo(84f));
+            yield return Until(() => combat.Phase == AlvidaAttackPhase.Idle);
+            yield return Until(() => animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"));
+            Assert.That(animator.GetBool("ReactingToHit"), Is.False);
+
+            boss.ReceiveHit(Hit(376f));
+            Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Phase2Transition));
+            yield return new WaitForSeconds(0.1f);
+            Assert.That(animator.GetBool("ReactingToHit"), Is.False);
+            yield return Until(() => boss.State == AlvidaBossState.Phase2);
+            boss.ReceiveHit(Hit(8f));
+            yield return Until(() => animator.GetCurrentAnimatorStateInfo(0).IsName("Hit"));
+
+            boss.ReceiveHit(Hit(1000f));
+            boss.ReceiveHit(Hit(10f));
+            yield return Until(() => animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"));
+            Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Vulnerable));
+            Assert.That(boss.Health, Is.EqualTo(1f));
+            boss.ReceiveHit(Hit(10f, HitDelivery.Bazooka));
+            yield return new WaitForSeconds(0.1f);
+            Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Defeated));
+            Assert.That(boss.Health, Is.Zero);
+            Assert.That(animator.GetBool("ReactingToHit"), Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator EnragedSmashKeepsDamageAndTelegraphAndRecoversFaster()
         {
             yield return VerifyRecovery(AlvidaAttack.Smash, 30f, 0.8f);

@@ -25,6 +25,7 @@ namespace Game.Enemies
         public AlvidaBossState State { get; private set; }
         public event Action<AlvidaBossState> StateChanged;
         public event Action Defeated;
+        internal event Action Damaged;
 
         private void Awake()
         {
@@ -48,6 +49,7 @@ namespace Game.Enemies
                 return;
             }
 
+            float previousHealth = Health;
             Health = Mathf.Max(VulnerableHealth, Health - hit.Damage);
             if (Health <= VulnerableHealth)
             {
@@ -57,6 +59,10 @@ namespace Game.Enemies
             {
                 transitionEnds = Time.timeAsDouble + phase2TransitionSeconds;
                 Enter(AlvidaBossState.Phase2Transition);
+            }
+            else if (Health < previousHealth)
+            {
+                Damaged?.Invoke();
             }
         }
 

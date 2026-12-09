@@ -130,11 +130,15 @@ namespace Game.Tests.PlayMode
             yield return Until(() => powers.Inspect(SpecialPower.Bazooka).Ready, "Bazooka was not ready.");
             int defeats = 0;
             boss.Defeated += () => defeats++;
+            var animator = boss.GetComponent<Animator>();
+            var renderer = boss.GetComponent<SpriteRenderer>();
 
             yield return PlayBazooka();
             Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Vulnerable));
             Assert.That(boss.Health, Is.EqualTo(1f));
             Assert.That(defeats, Is.Zero);
+            Assert.That(animator.GetBool("Defeated"), Is.False);
+            bool facingLeft = renderer.flipX;
 
             var funding = bazooka.GetComponent<AlvidaFinisherFunding>();
             Assert.That(funding.IsAvailable, Is.True);
@@ -148,7 +152,21 @@ namespace Game.Tests.PlayMode
             Assert.That(defeats, Is.EqualTo(1));
             Assert.That(funding.IsAvailable, Is.False);
             Assert.That(boss.GetComponent<AlvidaCombat>().TryStartAttack(AlvidaAttack.Sweep), Is.False);
-            Assert.That(boss.GetComponent<Rigidbody2D>().linearVelocityX, Is.EqualTo(0f).Within(0.01f));
+            var body = boss.GetComponent<Rigidbody2D>();
+            Assert.That(body.linearVelocityX, Is.EqualTo(0f).Within(0.01f));
+            Vector2 defeatedPosition = body.position;
+            yield return Until(() => renderer.sprite.name == "Defeat_08", "The final defeat frame did not appear.");
+            yield return new WaitForSeconds(1.7f);
+            Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Defeat"), Is.True);
+            Assert.That(renderer.sprite.name, Is.EqualTo("Defeat_08"));
+            Assert.That(renderer.flipX, Is.EqualTo(facingLeft));
+            Assert.That(Vector2.Distance(body.position, defeatedPosition), Is.LessThan(0.02f));
+            Assert.That(boss.GetComponent<AlvidaCombat>().Phase, Is.EqualTo(AlvidaAttackPhase.Idle));
+
+            boss.ResetEncounter();
+            yield return Until(() => !animator.GetCurrentAnimatorStateInfo(0).IsName("Defeat"),
+                "The encounter reset did not clear the defeat pose.");
+            Assert.That(boss.Health, Is.EqualTo(750f));
         }
 
         [UnityTest]
@@ -166,6 +184,7 @@ namespace Game.Tests.PlayMode
             Assert.That(boss.Health, Is.EqualTo(1f));
             yield return Until(() => bazooka.Phase == BazookaPhase.Idle, "Miss did not recover.");
             Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Vulnerable));
+            Assert.That(boss.GetComponent<Animator>().GetBool("Defeated"), Is.False);
             Assert.That(powers.Inspect(SpecialPower.Bazooka).Ready, Is.False);
             yield return Turn(-1);
             yield return Until(() => powers.Inspect(SpecialPower.Bazooka).Ready, "The miss blocked retry.");
