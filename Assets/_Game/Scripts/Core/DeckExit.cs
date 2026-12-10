@@ -13,6 +13,7 @@ namespace Game
         [SerializeField] private string destination;
         [SerializeField] private PrototypeRun run;
         [SerializeField] private string waveId = PrototypeEncounterProgress.DeckWave;
+        [SerializeField] private string lockedMessage = "Derrota a los tres espadachines para abrir la salida";
 
         private SpriteRenderer marker;
         private LuffyMotor motor;
@@ -48,7 +49,7 @@ namespace Game
                 return;
             string message = run.IsLoading ? "Pasando al siguiente tramo…"
                 : IsOpen ? "Salida abierta · acércate al paso verde y pulsa E"
-                : "Derrota a los tres espadachines para abrir la salida";
+                : lockedMessage;
             GUI.Box(new Rect(16f, Screen.height - 47f, 385f, 32f), message);
         }
     }

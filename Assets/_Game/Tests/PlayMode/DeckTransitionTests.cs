@@ -19,11 +19,14 @@ namespace Game.Tests.PlayMode
     {
         private const string StartDeck = "Assets/_Game/Scenes/PrototypeMovement.unity";
         private const string ForwardDeck = "Assets/_Game/Scenes/PrototypeForwardDeck.unity";
+        private const string CargoDeck = "Assets/_Game/Scenes/PrototypeCargoDeck.unity";
+        private const string ForwardWave = "prototype.forward-deck.gunner";
         private Keyboard keyboard;
         private bool previousRunInBackground;
         private InputSettings.BackgroundBehavior previousFocus;
         private InputSettings.EditorInputBehaviorInPlayMode previousRouting;
         private int destinationLoads;
+        private int cargoLoads;
 
         [UnitySetUp]
         public IEnumerator LoadStart()
@@ -37,6 +40,7 @@ namespace Game.Tests.PlayMode
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             keyboard = InputSystem.AddDevice<Keyboard>();
             destinationLoads = 0;
+            cargoLoads = 0;
             SceneManager.sceneLoaded += CountDestinationLoads;
             yield return SceneManager.LoadSceneAsync(StartDeck, LoadSceneMode.Single);
             yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not reach the starting deck.");
@@ -55,7 +59,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator WaveOpensOneWayExitAndRestartStartsAFreshRunFromTheBeginning()
+        public IEnumerator BothObjectivesOpenOneWayExitsAndRestartStartsAFreshRun()
         {
             var run = Find<PrototypeRun>();
             var exit = Find<DeckExit>();
@@ -137,7 +141,8 @@ namespace Game.Tests.PlayMode
             Assert.That(Object.FindObjectsByType<PrototypeRunHud>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
             Assert.That(Object.FindObjectsByType<Camera>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
             Assert.That(Object.FindObjectsByType<RunPickup>(FindObjectsSortMode.None), Is.Empty);
-            Assert.That(Object.FindObjectsByType<DeckExit>(FindObjectsSortMode.None), Is.Empty);
+            var forwardExit = Find<DeckExit>();
+            Assert.That(forwardExit.IsOpen, Is.False);
             Assert.That(Camera.main.WorldToViewportPoint(landedBody.position).x, Is.InRange(0f, 1f));
 
             Press(Key.E, Key.D);
@@ -151,14 +156,59 @@ namespace Game.Tests.PlayMode
             Assert.That(landedDefense.Health, Is.EqualTo(health));
             Assert.That(landed.State.Lives, Is.EqualTo(2));
 
-            Hit(landedDefense, 999f);
-            yield return Until(() => landed.State.Phase == RunPhase.Playing && !landedDefense.IsInvulnerable,
-                "Life-loss respawn failed in the destination.");
-            Assert.That(landed.State.Lives, Is.EqualTo(1));
-            Assert.That(landedDefense.Health, Is.EqualTo(landedDefense.MaximumHealth));
-            Assert.That(landedPowers.NextRequiredPower, Is.EqualTo(SpecialPower.GatlingGun));
-            Hit(landedDefense, 999f);
-            yield return Until(() => landed.State.Phase == RunPhase.GameOver, "The destination did not reach Game Over.");
+            landedBody.position = new Vector2(forwardExit.transform.position.x, -0.22f);
+            yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not reach the second exit.");
+            Press(Key.E);
+            yield return new WaitForSeconds(0.12f);
+            Assert.That(cargoLoads, Is.Zero);
+            Press();
+            Hit(Find<PirateGunner>(), 999f);
+            yield return Until(() => forwardExit.IsOpen, "Gunner defeat did not open the second exit.");
+            Assert.That(progress.IsZoneComplete("prototype.forward-deck"), Is.True);
+            Assert.That(landedPowers.TryCommitLaunch(SpecialPower.GatlingGun), Is.True);
+            float forwardHealth = landedDefense.Health;
+            float forwardGuard = landedDefense.Stamina;
+            float forwardEnergy = landedPowers.Energy;
+            Press(Key.E);
+            yield return Until(() => SceneManager.GetActiveScene().path == CargoDeck, "The second exit did not load cargo.");
+            Press();
+
+            var cargo = Find<PrototypeRun>();
+            var cargoBody = cargo.GetComponent<Rigidbody2D>();
+            var cargoDefense = cargo.GetComponent<LuffyDefense>();
+            var cargoPowers = cargo.GetComponent<LuffySpecialPowers>();
+            var cargoSpawn = cargo.GetComponent<PrototypeMovementBounds>().SpawnPosition;
+            Assert.That(cargo.State, Is.SameAs(state));
+            Assert.That(cargo.Progress, Is.SameAs(progress));
+            Assert.That(progress.IsWaveComplete(ForwardWave), Is.True);
+            Assert.That(progress.IsWaveComplete(PrototypeEncounterProgress.DeckWave), Is.True);
+            Assert.That(cargoDefense.Health, Is.EqualTo(forwardHealth));
+            Assert.That(cargoDefense.Stamina, Is.EqualTo(forwardGuard).Within(0.5f));
+            Assert.That(cargoPowers.Energy, Is.EqualTo(forwardEnergy).Within(0.05f));
+            Assert.That(cargoPowers.Inspect(SpecialPower.GatlingGun).CooldownRemaining, Is.GreaterThan(0d));
+            Assert.That(cargoPowers.NextRequiredPower, Is.EqualTo(SpecialPower.Bazooka));
+            Assert.That(cargo.State.Lives, Is.EqualTo(2));
+            Assert.That(cargoBody.position.x, Is.EqualTo(cargoSpawn.x).Within(0.05f));
+            Assert.That(Object.FindObjectsByType<PrototypeRun>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<PrototypeRunHud>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<Camera>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<RunPickup>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(Object.FindObjectsByType<DeckExit>(FindObjectsSortMode.None), Is.Empty);
+            Press(Key.E, Key.D);
+            yield return Until(() => cargoBody.position.x > cargoSpawn.x + 0.7f, "Movement did not resume in cargo.");
+            Press();
+            cargoBody.position = new Vector2(cargoSpawn.x + 2f, -7f);
+            yield return Until(() => cargoBody.position.y > -1f, "The cargo pit did not respawn.");
+            Assert.That(cargoBody.position.x, Is.EqualTo(cargoSpawn.x).Within(0.05f));
+            Assert.That(cargoDefense.Health, Is.EqualTo(forwardHealth));
+            Assert.That(cargo.State.Lives, Is.EqualTo(2));
+            Hit(cargoDefense, 999f);
+            yield return Until(() => cargo.State.Phase == RunPhase.Playing && !cargoDefense.IsInvulnerable,
+                "Life-loss respawn failed in cargo.");
+            Assert.That(cargo.State.Lives, Is.EqualTo(1));
+            Assert.That(cargoDefense.Health, Is.EqualTo(cargoDefense.MaximumHealth));
+            Hit(cargoDefense, 999f);
+            yield return Until(() => cargo.State.Phase == RunPhase.GameOver, "Cargo did not reach Game Over.");
             Press(Key.R);
             yield return Until(() => SceneManager.GetActiveScene().path == StartDeck, "Restart did not return to the entry deck.");
             var fresh = Find<PrototypeRun>();
@@ -168,6 +218,8 @@ namespace Game.Tests.PlayMode
             Assert.That(fresh.GetComponent<LuffySpecialPowers>().Energy, Is.EqualTo(100f));
             Assert.That(fresh.GetComponent<LuffySpecialPowers>().NextRequiredPower, Is.EqualTo(SpecialPower.Pistol));
             Assert.That(Find<DeckExit>().IsOpen, Is.False);
+            Assert.That(fresh.Progress.IsWaveComplete(ForwardWave), Is.False);
+            Assert.That(cargoLoads, Is.EqualTo(1));
             Assert.That(destinationLoads, Is.EqualTo(1));
         }
 
@@ -175,6 +227,8 @@ namespace Game.Tests.PlayMode
         {
             if (scene.path == ForwardDeck)
                 destinationLoads++;
+            else if (scene.path == CargoDeck)
+                cargoLoads++;
         }
 
         private void Press(params Key[] keys) => InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));

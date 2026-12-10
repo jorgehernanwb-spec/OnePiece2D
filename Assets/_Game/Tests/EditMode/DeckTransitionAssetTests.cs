@@ -12,12 +12,13 @@ namespace Game.Tests.EditMode
     {
         private const string StartDeck = "Assets/_Game/Scenes/PrototypeMovement.unity";
         private const string ForwardDeck = "Assets/_Game/Scenes/PrototypeForwardDeck.unity";
+        private const string CargoDeck = "Assets/_Game/Scenes/PrototypeCargoDeck.unity";
 
         [Test]
         public void BuildContainsOnlyThePlayableDecksInForwardOrder()
         {
             Assert.That(EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path),
-                Is.EqualTo(new[] { StartDeck, ForwardDeck }));
+                Is.EqualTo(new[] { StartDeck, ForwardDeck, CargoDeck }));
             var initial = EditorSceneManager.OpenPreviewScene(StartDeck);
             try
             {
@@ -40,12 +41,29 @@ namespace Game.Tests.EditMode
                 var roots = destination.GetRootGameObjects();
                 Assert.That(roots.Count(root => root.GetComponent<PrototypeRun>() != null), Is.EqualTo(1));
                 Assert.That(roots.Count(root => root.GetComponent<PrototypeRunHud>() != null), Is.EqualTo(1));
-                Assert.That(roots.Any(root => root.GetComponent<DeckExit>() != null), Is.False);
+                var exit = roots.Select(root => root.GetComponent<DeckExit>()).Single(value => value != null);
+                var gate = new SerializedObject(exit);
+                var objective = new SerializedObject(exit.GetComponent<DeckEnemyObjective>());
+                Assert.That(gate.FindProperty("destination").stringValue, Is.EqualTo(CargoDeck));
+                Assert.That(objective.FindProperty("enemy").objectReferenceValue, Is.TypeOf<PirateGunner>());
+                Assert.That(objective.FindProperty("waveId").stringValue, Is.EqualTo(gate.FindProperty("waveId").stringValue));
                 Assert.That(roots.Any(root => root.GetComponent<AlvidaBoss>() != null), Is.False);
             }
             finally
             {
                 EditorSceneManager.ClosePreviewScene(destination);
+            }
+
+            var cargo = EditorSceneManager.OpenPreviewScene(CargoDeck);
+            try
+            {
+                var roots = cargo.GetRootGameObjects();
+                Assert.That(roots.Count(root => root.GetComponent<PrototypeRun>() != null), Is.EqualTo(1));
+                Assert.That(roots.Any(root => root.GetComponent<DeckExit>() != null), Is.False);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(cargo);
             }
         }
     }
