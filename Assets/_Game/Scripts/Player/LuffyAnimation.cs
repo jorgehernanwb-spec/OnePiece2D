@@ -43,6 +43,9 @@ namespace Game.Player
         private HatSpritePresentation hatSprites;
         private ElasticAirKick elasticKick;
         private ElasticKickPresentation kickSprites;
+        private LuffyPistol pistol;
+        private LuffyPistolPresentation pistolSprites;
+        private bool showingPistol;
         private float hatClipLength;
         private float previousX;
 
@@ -58,6 +61,9 @@ namespace Game.Player
             hatSprites = GetComponent<HatSpritePresentation>();
             elasticKick = GetComponent<ElasticAirKick>();
             kickSprites = GetComponent<ElasticKickPresentation>();
+            pistolSprites = GetComponent<LuffyPistolPresentation>();
+            if (pistolSprites != null)
+                pistol = GetComponent<LuffyPistol>();
             previousX = transform.position.x;
             if (combat != null)
             {
@@ -78,6 +84,8 @@ namespace Game.Player
                 respawn.Respawned += ResetPresentationAfterRespawn;
             if (combat != null)
                 combat.AttackStarted += ShowAttack;
+            if (pistol != null)
+                pistol.PhaseChanged += ShowPistolPhase;
         }
 
         private void OnDisable()
@@ -86,6 +94,9 @@ namespace Game.Player
                 respawn.Respawned -= ResetPresentationAfterRespawn;
             if (combat != null)
                 combat.AttackStarted -= ShowAttack;
+            if (pistol != null)
+                pistol.PhaseChanged -= ShowPistolPhase;
+            ClearPistol();
             showingAttack = false;
             showingDefense = false;
             reflectionShown = 0;
@@ -137,6 +148,8 @@ namespace Game.Player
 
             animator.SetBool(HardLanding, impactPending);
             animator.SetFloat(LandSpeed, AuthoredImpactHold / Mathf.Max(0.01f, impactHoldDuration));
+            if (pistolSprites != null && pistolSprites.IsPlaying)
+                return;
             if (!UpdateDefense())
                 UpdateHat();
         }
@@ -245,6 +258,14 @@ namespace Game.Player
 
         private void LateUpdate()
         {
+            if (pistolSprites != null && pistolSprites.IsPlaying)
+            {
+                PresentPistol();
+                previousX = transform.position.x;
+                return;
+            }
+
+            ClearPistol();
             visual.flipX = (showingAttack ? combat.Facing : motor.FacingDirection) < 0;
             bool extending = showingAttack && elasticKick != null && elasticKick.IsExtended;
             if (!extending)
@@ -264,6 +285,48 @@ namespace Game.Player
             if (extending)
                 kickSprites?.Present(true);
             previousX = x;
+        }
+
+        private void ShowPistolPhase(PistolPhase phase)
+        {
+            if (phase == PistolPhase.Idle)
+            {
+                ClearPistol();
+                return;
+            }
+
+            if (!pistolSprites.IsPlaying)
+                return;
+            if (phase == PistolPhase.Preparation)
+            {
+                showingDefense = false;
+                hat?.NotifyAttack(Time.timeAsDouble);
+                ResumeLocomotion();
+            }
+            else if (phase == PistolPhase.Recovery)
+                hat?.NotifyAttack(Time.timeAsDouble);
+            PresentPistol();
+        }
+
+        private void PresentPistol()
+        {
+            if (!showingPistol)
+            {
+                kickSprites?.Present(false);
+                hatSprites?.Present(false, false, 0f, false, false, false);
+                visual.forceRenderingOff = true;
+                showingPistol = true;
+            }
+            pistolSprites.Present(visual);
+        }
+
+        private void ClearPistol()
+        {
+            if (!showingPistol)
+                return;
+            pistolSprites.Clear();
+            visual.forceRenderingOff = false;
+            showingPistol = false;
         }
     }
 }

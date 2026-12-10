@@ -12,6 +12,43 @@ namespace Game.Tests.EditMode
 {
     public sealed class LuffyPistolAssetTests
     {
+        [TestCase("Pistol")]
+        [TestCase("Gatling")]
+        [TestCase("Bazooka")]
+        public void PreviewBindsTheOrderedPistolLayers(string preview)
+        {
+            var scene = EditorSceneManager.OpenPreviewScene($"Assets/_Game/Scenes/{preview}CombatPreview.unity");
+            try
+            {
+                var layers = scene.GetRootGameObjects().Select(root => root.GetComponent<LuffyPistolPresentation>())
+                    .Single(value => value != null);
+                var serialized = new SerializedObject(layers);
+                Check("bodies", "Cuerpo", 1, 9, new Vector2(320, 384), new Vector2(160, 30));
+                Check("arms", "Brazo", 3, 6, new Vector2(672, 64), new Vector2(12, 32));
+                Check("fists", "Puno", 3, 6, new Vector2(64, 64), new Vector2(32, 32));
+
+                void Check(string property, string suffix, int first, int count, Vector2 size, Vector2 pivot)
+                {
+                    var list = serialized.FindProperty(property);
+                    Assert.That(list.arraySize, Is.EqualTo(count));
+                    for (int i = 0; i < count; i++)
+                    {
+                        var sprite = (Sprite)list.GetArrayElementAtIndex(i).objectReferenceValue;
+                        Assert.That(sprite, Is.Not.Null);
+                        Assert.That(sprite.name, Is.EqualTo($"Pistol_{i + first:00}_{suffix}"));
+                        Assert.That(sprite.rect.size, Is.EqualTo(size));
+                        Assert.That(Vector2.Distance(sprite.pivot, pivot), Is.LessThan(0.01f));
+                        Assert.That(sprite.pixelsPerUnit, Is.EqualTo(192f));
+                        Assert.That(sprite.texture.filterMode, Is.EqualTo(FilterMode.Point));
+                    }
+                }
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
         [Test]
         public void PreviewWiresPistolAndTheRealTargetsWithoutDebugSpending()
         {

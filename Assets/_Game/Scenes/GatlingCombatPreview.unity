@@ -723,6 +723,7 @@ GameObject:
   - component: {fileID: 1060378052}
   - component: {fileID: 1060378053}
   - component: {fileID: 1060378054}
+  - component: {fileID: 1060378057}
   m_Layer: 0
   m_Name: Luffy
   m_TagString: Untagged
@@ -1197,6 +1198,42 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Game.Runtime::Game.Player.SpecialPowersPreview
   showTestSpending: 0
+--- !u!114 &1060378057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060378023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97fb43e4f06b4fdebe063bf91dafd3a1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.LuffyPistolPresentation
+  bodies:
+  - {fileID: 21300000, guid: d016c6b69a20490e909b1e8c0b7d24e8, type: 3}
+  - {fileID: 21300000, guid: f1e751e980c64c2e8b828a3747a5e7ac, type: 3}
+  - {fileID: 21300000, guid: ce7c637a2fe349e2b1e8818fc19132f6, type: 3}
+  - {fileID: 21300000, guid: 61462486e4a443ebba4747128e48c7f4, type: 3}
+  - {fileID: 21300000, guid: 390c570ccef3416583bacb8413e92933, type: 3}
+  - {fileID: 21300000, guid: def0eebe891a46bdb97679436503d445, type: 3}
+  - {fileID: 21300000, guid: 3c611b579a79455c81cded15ab46d062, type: 3}
+  - {fileID: 21300000, guid: 3f5a1efb66bf453b86d9ae8b9beaa130, type: 3}
+  - {fileID: 21300000, guid: 85f517eab1214ab29766b3a4d4df64a8, type: 3}
+  arms:
+  - {fileID: 21300000, guid: 00c3be47b45146019bda1463ccbacba9, type: 3}
+  - {fileID: 21300000, guid: 4e1406e6fd39471cb94ccc8870ab0651, type: 3}
+  - {fileID: 21300000, guid: 83858205f8f14033ab5fe8d61d4d75f8, type: 3}
+  - {fileID: 21300000, guid: b343e942811c4ad3892514e1a3a52178, type: 3}
+  - {fileID: 21300000, guid: 9468068baaea494ea83ccffa2b92eb86, type: 3}
+  - {fileID: 21300000, guid: 9269ad5aa1524b22a88af731b034f5f9, type: 3}
+  fists:
+  - {fileID: 21300000, guid: 79fb029cbaf94de586795597fb2885ef, type: 3}
+  - {fileID: 21300000, guid: 14fb2c1d1639435599ae804cf799d8a5, type: 3}
+  - {fileID: 21300000, guid: dd6afd14744642128f52f86dc5cd7d3b, type: 3}
+  - {fileID: 21300000, guid: b46d37d8013047c0985940f564038aee, type: 3}
+  - {fileID: 21300000, guid: 0735d08d051549cfb0c6043c25b56990, type: 3}
+  - {fileID: 21300000, guid: 63280e3520854ad28a8d6b889f9f538f, type: 3}
 --- !u!114 &1060378051
 MonoBehaviour:
   m_ObjectHideFlags: 0

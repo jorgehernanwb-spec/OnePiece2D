@@ -24,6 +24,7 @@ namespace Game.Tests.PlayMode
         private LuffyDefense defense;
         private Rigidbody2D body;
         private AttackHitbox hitbox;
+        private LuffyPistolPresentation presentation;
         private AlvidaBoss boss;
         private TrainingTarget target;
         private Keyboard keyboard;
@@ -56,6 +57,7 @@ namespace Game.Tests.PlayMode
             defense = pistol.GetComponent<LuffyDefense>();
             body = pistol.GetComponent<Rigidbody2D>();
             hitbox = pistol.GetComponent<AttackHitbox>();
+            presentation = pistol.GetComponent<LuffyPistolPresentation>();
             yield return Until(() => motor.IsGrounded, "Luffy did not land.");
         }
 
@@ -82,16 +84,21 @@ namespace Game.Tests.PlayMode
             Assert.That(powers.Inspect(SpecialPower.Pistol).CooldownRemaining, Is.GreaterThan(1.8d));
             Assert.That(target.HitCount, Is.Zero);
             Assert.That(hitbox.IsActive, Is.False);
+            Assert.That(presentation.Exposure, Is.EqualTo(1));
+            Assert.That(presentation.HasExtendedLayers, Is.False);
 
             yield return Until(() => pistol.Phase == PistolPhase.Extension, "Pistol did not extend.");
             Assert.That(target.HitCount, Is.Zero);
             yield return Until(() => pistol.Phase == PistolPhase.Impact, "Pistol did not impact.");
             Assert.That(hitbox.IsActive, Is.True);
             Assert.That(target.HitCount, Is.EqualTo(1));
+            AssertImpactLayers(false);
             yield return Until(() => pistol.Phase == PistolPhase.Retraction, "Pistol did not retract.");
             Assert.That(hitbox.IsActive, Is.False);
             yield return Until(() => pistol.Phase == PistolPhase.Idle, "Pistol did not recover.");
             Assert.That(combat.IsAttacking, Is.False);
+            Assert.That(presentation.Exposure, Is.Zero);
+            Assert.That(presentation.HasExtendedLayers, Is.False);
             Assert.That(powers.Energy, Is.EqualTo(80f));
             Assert.That(phases, Is.EqualTo(new[] { PistolPhase.Preparation, PistolPhase.Extension, PistolPhase.Impact,
                 PistolPhase.Retraction, PistolPhase.Recovery, PistolPhase.Idle }));
@@ -152,6 +159,7 @@ namespace Game.Tests.PlayMode
             Press(Key.RightArrow, Key.UpArrow, Key.J, Key.K);
             yield return Until(() => pistol.Phase == PistolPhase.Impact, "Pistol did not impact.");
             Assert.That(pistol.Facing, Is.EqualTo(-1));
+            AssertImpactLayers(true);
             Assert.That(pistol.ImpactArea.xMax, Is.LessThan(body.position.x));
             Assert.That(body.position.x, Is.EqualTo(start.x).Within(0.09f));
             Assert.That(motor.IsGrounded, Is.True);
@@ -209,9 +217,60 @@ namespace Game.Tests.PlayMode
             Assert.That(target.HitCount, Is.Zero);
         }
 
+        [UnityTest]
+        public IEnumerator PresentationTracksRetractionAndReturnsToCombatIdle()
+        {
+            Press(Key.L);
+            yield return Until(() => pistol.Phase == PistolPhase.Extension, "Pistol did not extend.");
+            var fist = pistol.transform.Find("Pistol Fist").GetComponent<SpriteRenderer>();
+            float near = fist.transform.localPosition.x;
+            Assert.That(presentation.HasExtendedLayers, Is.True);
+            Assert.That(hitbox.IsActive, Is.False);
+            yield return Until(() => pistol.Phase == PistolPhase.Impact, "Pistol did not impact.");
+            Assert.That(fist.transform.localPosition.x, Is.GreaterThan(near));
+            yield return Until(() => presentation.Exposure == 8, "Pistol did not retract.");
+            Assert.That(fist.transform.localPosition.x, Is.LessThan(3.2f));
+            Assert.That(hitbox.IsActive, Is.False);
+            yield return Until(() => presentation.Exposure == 9, "Recovery body was not presented.");
+            Assert.That(presentation.HasExtendedLayers, Is.False);
+            yield return Until(() => pistol.Phase == PistolPhase.Idle, "Pistol did not recover.");
+            var animator = pistol.GetComponent<Animator>();
+            yield return Until(() => animator.GetCurrentAnimatorStateInfo(0).IsName("CombatIdle"),
+                "Combat Idle did not resume.");
+            Assert.That(pistol.transform.Find("Visual").GetComponent<SpriteRenderer>().forceRenderingOff, Is.False);
+            Assert.That(target.HitCount, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator DisablingDuringExtensionClearsEveryLayer()
+        {
+            Press(Key.L);
+            yield return Until(() => pistol.Phase == PistolPhase.Extension, "Pistol did not extend.");
+            Assert.That(presentation.HasExtendedLayers, Is.True);
+            pistol.enabled = false;
+            Assert.That(presentation.Exposure, Is.Zero);
+            Assert.That(presentation.HasExtendedLayers, Is.False);
+            Assert.That(pistol.transform.Find("Pistol Body").GetComponent<SpriteRenderer>().enabled, Is.False);
+            Assert.That(pistol.transform.Find("Visual").GetComponent<SpriteRenderer>().forceRenderingOff, Is.False);
+            yield return new WaitForSeconds(0.25f);
+            Assert.That(target.HitCount, Is.Zero);
+        }
+
+        private void AssertImpactLayers(bool flip)
+        {
+            Assert.That(presentation.Exposure, Is.InRange(5, 6));
+            Assert.That(presentation.HasExtendedLayers, Is.True);
+            foreach (string layer in new[] { "Pistol Body", "Pistol Arm", "Pistol Fist" })
+                Assert.That(pistol.transform.Find(layer).GetComponent<SpriteRenderer>().flipX, Is.EqualTo(flip));
+            var fist = pistol.transform.Find("Pistol Fist");
+            Assert.That(fist.localPosition.x, Is.EqualTo(pistol.Fist.x - pistol.Shoulder.x).Within(0.001f));
+            Assert.That(fist.localPosition.y, Is.EqualTo(pistol.Fist.y - body.position.y).Within(0.001f));
+        }
+
         private void AssertRejected()
         {
             Assert.That(pistol.Phase, Is.EqualTo(PistolPhase.Idle));
+            Assert.That(presentation.Exposure, Is.Zero);
             Assert.That(powers.Energy, Is.EqualTo(100f));
             Assert.That(powers.NextRequiredPower, Is.EqualTo(SpecialPower.Pistol));
         }

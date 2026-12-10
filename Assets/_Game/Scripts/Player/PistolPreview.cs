@@ -8,8 +8,13 @@ namespace Game.Player
     {
         [SerializeField] private Camera previewCamera;
         private LuffyPistol pistol;
+        private LuffyPistolPresentation presentation;
 
-        private void Awake() => pistol = GetComponent<LuffyPistol>();
+        private void Awake()
+        {
+            pistol = GetComponent<LuffyPistol>();
+            presentation = GetComponent<LuffyPistolPresentation>();
+        }
 
         private void OnGUI()
         {
@@ -19,6 +24,8 @@ namespace Game.Player
             GUI.Label(new Rect(panel.x + 12f, panel.y + 26f, 204f, 24f), $"{control}   ·   {PhaseLabel()}");
 
             if (previewCamera == null || pistol.Phase == PistolPhase.Idle || Event.current.type != EventType.Repaint)
+                return;
+            if (presentation != null && presentation.Exposure != 0)
                 return;
 
             Color previous = GUI.color;
