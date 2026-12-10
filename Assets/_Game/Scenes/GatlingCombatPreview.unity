@@ -724,6 +724,7 @@ GameObject:
   - component: {fileID: 1060378053}
   - component: {fileID: 1060378054}
   - component: {fileID: 1060378057}
+  - component: {fileID: 1060378092}
   m_Layer: 0
   m_Name: Luffy
   m_TagString: Untagged
@@ -1613,6 +1614,38 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 102, guid: e86892289f9940f48791d3e16695abe1, type: 3}
   m_PrefabInstance: {fileID: 2013362700}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1060378092
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060378023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 581a997180994b1b92389a4fe11eacde, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.LuffyGatlingPresentation
+  preparation: {fileID: 21300000, guid: dbea86f44bbf4a339a8ed679829e9cd4, type: 3}
+  leftLead: {fileID: 21300000, guid: b9af02ea7a574791bbe691ae6f192dc8, type: 3}
+  rightLead: {fileID: 21300000, guid: d6ea6aac484f46558b3a258551bfab5c, type: 3}
+  recovery: {fileID: 21300000, guid: a1f3c5b9dc8a4a5497f0e9186a7d7abb, type: 3}
+  leftArms:
+  - {fileID: 21300000, guid: 8b8da6d5df4c44ceb263738b3a944c83, type: 3}
+  - {fileID: 21300000, guid: 6fd7c82e21b444cfb76c131ad89f2614, type: 3}
+  - {fileID: 21300000, guid: 3c93fe6b1bde4268b9eacaf5cf778720, type: 3}
+  - {fileID: 21300000, guid: 7d29f150c9a148839ca357d7c709fcf8, type: 3}
+  - {fileID: 21300000, guid: 8026432b932e45349c2e240c487060e6, type: 3}
+  - {fileID: 21300000, guid: 36b18a43511840d6ae5f75a41886e132, type: 3}
+  leftFist: {fileID: 21300000, guid: ee1f505b6f4e40e8be7252c471ac7fa7, type: 3}
+  rightArms:
+  - {fileID: 21300000, guid: da2a06fb51c642cb9394119b8085559e, type: 3}
+  - {fileID: 21300000, guid: 322574c4114042c9aa939df593556076, type: 3}
+  - {fileID: 21300000, guid: 3dbd6d5f5c694fee8db9e1262751d004, type: 3}
+  - {fileID: 21300000, guid: 79d70b9bcea641768955144d7841e336, type: 3}
+  - {fileID: 21300000, guid: 968cd86df21e4b1b9321bbb0ab5eab2e, type: 3}
+  - {fileID: 21300000, guid: 92cfb895d301450394ccc3ee81df2829, type: 3}
+  rightFist: {fileID: 21300000, guid: a4650d47a7094b7a91d9198c76c08c05, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

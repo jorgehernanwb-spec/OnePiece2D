@@ -8,8 +8,13 @@ namespace Game.Player
     {
         [SerializeField] private Camera previewCamera;
         private LuffyGatlingGun gatling;
+        private LuffyGatlingPresentation presentation;
 
-        private void Awake() => gatling = GetComponent<LuffyGatlingGun>();
+        private void Awake()
+        {
+            gatling = GetComponent<LuffyGatlingGun>();
+            presentation = GetComponent<LuffyGatlingPresentation>();
+        }
 
         private void OnGUI()
         {
@@ -29,7 +34,8 @@ namespace Game.Player
             GUI.DrawTexture(new Rect(panel.x + 12f, panel.y + 58f, 204f * gatling.PhaseProgress, 4f),
                 Texture2D.whiteTexture);
 
-            if (previewCamera != null && gatling.Phase is GatlingPhase.Windup or GatlingPhase.Impact)
+            if (previewCamera != null && (presentation == null || presentation.Exposure == 0)
+                && gatling.Phase is GatlingPhase.Windup or GatlingPhase.Impact)
             {
                 Rect area = gatling.ImpactArea;
                 Vector3 min = previewCamera.WorldToScreenPoint(area.min);

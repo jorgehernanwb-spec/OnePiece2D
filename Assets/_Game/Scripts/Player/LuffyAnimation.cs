@@ -45,7 +45,9 @@ namespace Game.Player
         private ElasticKickPresentation kickSprites;
         private LuffyPistol pistol;
         private LuffyPistolPresentation pistolSprites;
-        private bool showingPistol;
+        private LuffyGatlingGun gatling;
+        private LuffyGatlingPresentation gatlingSprites;
+        private bool showingSpecial;
         private float hatClipLength;
         private float previousX;
 
@@ -64,6 +66,9 @@ namespace Game.Player
             pistolSprites = GetComponent<LuffyPistolPresentation>();
             if (pistolSprites != null)
                 pistol = GetComponent<LuffyPistol>();
+            gatlingSprites = GetComponent<LuffyGatlingPresentation>();
+            if (gatlingSprites != null)
+                gatling = GetComponent<LuffyGatlingGun>();
             previousX = transform.position.x;
             if (combat != null)
             {
@@ -86,6 +91,8 @@ namespace Game.Player
                 combat.AttackStarted += ShowAttack;
             if (pistol != null)
                 pistol.PhaseChanged += ShowPistolPhase;
+            if (gatling != null)
+                gatling.PhaseChanged += ShowGatlingPhase;
         }
 
         private void OnDisable()
@@ -96,7 +103,9 @@ namespace Game.Player
                 combat.AttackStarted -= ShowAttack;
             if (pistol != null)
                 pistol.PhaseChanged -= ShowPistolPhase;
-            ClearPistol();
+            if (gatling != null)
+                gatling.PhaseChanged -= ShowGatlingPhase;
+            ClearSpecial();
             showingAttack = false;
             showingDefense = false;
             reflectionShown = 0;
@@ -148,7 +157,7 @@ namespace Game.Player
 
             animator.SetBool(HardLanding, impactPending);
             animator.SetFloat(LandSpeed, AuthoredImpactHold / Mathf.Max(0.01f, impactHoldDuration));
-            if (pistolSprites != null && pistolSprites.IsPlaying)
+            if (SpecialIsPlaying)
                 return;
             if (!UpdateDefense())
                 UpdateHat();
@@ -258,14 +267,14 @@ namespace Game.Player
 
         private void LateUpdate()
         {
-            if (pistolSprites != null && pistolSprites.IsPlaying)
+            if (SpecialIsPlaying)
             {
-                PresentPistol();
+                PresentSpecial();
                 previousX = transform.position.x;
                 return;
             }
 
-            ClearPistol();
+            ClearSpecial();
             visual.flipX = (showingAttack ? combat.Facing : motor.FacingDirection) < 0;
             bool extending = showingAttack && elasticKick != null && elasticKick.IsExtended;
             if (!extending)
@@ -287,46 +296,57 @@ namespace Game.Player
             previousX = x;
         }
 
-        private void ShowPistolPhase(PistolPhase phase)
+        private bool SpecialIsPlaying => (pistolSprites != null && pistolSprites.IsPlaying)
+            || (gatlingSprites != null && gatlingSprites.IsPlaying);
+
+        private void ShowPistolPhase(PistolPhase phase) =>
+            ShowSpecialPhase(phase == PistolPhase.Preparation, phase == PistolPhase.Recovery);
+
+        private void ShowGatlingPhase(GatlingPhase phase) =>
+            ShowSpecialPhase(phase == GatlingPhase.Preparation, phase == GatlingPhase.Recovery);
+
+        private void ShowSpecialPhase(bool preparing, bool recovering)
         {
-            if (phase == PistolPhase.Idle)
+            if (!SpecialIsPlaying)
             {
-                ClearPistol();
+                ClearSpecial();
                 return;
             }
 
-            if (!pistolSprites.IsPlaying)
-                return;
-            if (phase == PistolPhase.Preparation)
+            if (preparing)
             {
                 showingDefense = false;
                 hat?.NotifyAttack(Time.timeAsDouble);
                 ResumeLocomotion();
             }
-            else if (phase == PistolPhase.Recovery)
+            else if (recovering)
                 hat?.NotifyAttack(Time.timeAsDouble);
-            PresentPistol();
+            PresentSpecial();
         }
 
-        private void PresentPistol()
+        private void PresentSpecial()
         {
-            if (!showingPistol)
+            if (!showingSpecial)
             {
                 kickSprites?.Present(false);
                 hatSprites?.Present(false, false, 0f, false, false, false);
                 visual.forceRenderingOff = true;
-                showingPistol = true;
+                showingSpecial = true;
             }
-            pistolSprites.Present(visual);
+            if (pistolSprites != null && pistolSprites.IsPlaying)
+                pistolSprites.Present(visual);
+            else
+                gatlingSprites.Present(visual);
         }
 
-        private void ClearPistol()
+        private void ClearSpecial()
         {
-            if (!showingPistol)
+            if (!showingSpecial)
                 return;
-            pistolSprites.Clear();
+            pistolSprites?.Clear();
+            gatlingSprites?.Clear();
             visual.forceRenderingOff = false;
-            showingPistol = false;
+            showingSpecial = false;
         }
     }
 }

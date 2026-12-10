@@ -18,6 +18,7 @@ namespace Game.Tests.PlayMode
     public sealed class LuffyGatlingTests
     {
         private LuffyGatlingGun gatling;
+        private LuffyGatlingPresentation presentation;
         private LuffyPistol pistol;
         private LuffySpecialPowers powers;
         private LuffyCombat combat;
@@ -47,6 +48,8 @@ namespace Game.Tests.PlayMode
             keyboard = InputSystem.AddDevice<Keyboard>();
             gatling = Object.FindAnyObjectByType<LuffyGatlingGun>();
             Assert.That(gatling, Is.Not.Null);
+            presentation = gatling.GetComponent<LuffyGatlingPresentation>();
+            Assert.That(presentation, Is.Not.Null);
             pistol = gatling.GetComponent<LuffyPistol>();
             powers = gatling.GetComponent<LuffySpecialPowers>();
             combat = gatling.GetComponent<LuffyCombat>();
@@ -76,6 +79,7 @@ namespace Game.Tests.PlayMode
             Press(Key.I);
             yield return new WaitForSeconds(0.08f);
             Assert.That(gatling.Phase, Is.EqualTo(GatlingPhase.Idle));
+            Assert.That(presentation.Exposure, Is.Zero);
             Assert.That(powers.Energy, Is.EqualTo(100f));
             Assert.That(powers.NextRequiredPower, Is.EqualTo(SpecialPower.Pistol));
 
@@ -84,6 +88,7 @@ namespace Game.Tests.PlayMode
             Press(Key.I);
             yield return new WaitForSeconds(0.08f);
             Assert.That(gatling.Phase, Is.EqualTo(GatlingPhase.Idle));
+            Assert.That(presentation.Exposure, Is.Zero);
             Assert.That(powers.Energy, Is.EqualTo(80f));
             Assert.That(powers.NextRequiredPower, Is.EqualTo(SpecialPower.GatlingGun));
             yield return Until(() => pistol.Phase == PistolPhase.Idle, "Pistol did not finish.");
@@ -93,6 +98,7 @@ namespace Game.Tests.PlayMode
             Press(Key.I);
             yield return Until(() => gatling.Phase == GatlingPhase.Preparation, "Gatling did not start.");
             Assert.That(powers.Energy, Is.EqualTo(45f));
+            Assert.That(presentation.Exposure, Is.EqualTo(1));
             Assert.That(powers.NextRequiredPower, Is.EqualTo(SpecialPower.Bazooka));
             Assert.That(powers.Inspect(SpecialPower.GatlingGun).CooldownRemaining, Is.InRange(3.8d, 4d));
             yield return Until(() => gatling.Phase == GatlingPhase.Idle, "Gatling did not finish.");
@@ -215,9 +221,138 @@ namespace Game.Tests.PlayMode
             Assert.That(gatling.Phase, Is.EqualTo(GatlingPhase.Idle));
             Assert.That(hitbox.IsActive, Is.False);
             Assert.That(combat.IsAttacking, Is.False);
+            AssertLayersCleared();
             yield return new WaitForSeconds(0.35f);
             Assert.That(target.HitCount, Is.EqualTo(totalHits));
             Assert.That(powers.NextRequiredPower, Is.EqualTo(SpecialPower.Bazooka));
+        }
+
+        [UnityTest]
+        public IEnumerator PresentationUsesEveryExposureAndEveryImpactDealsFiveToAlvida()
+        {
+            Press(Key.LeftArrow);
+            yield return Until(() => motor.FacingDirection == -1, "Luffy did not turn left.");
+            yield return UnlockGatling();
+            float initialHealth = boss.Health;
+            double accepted = 0d;
+            var exposures = new List<int>();
+            bool sawRelay = false;
+            gatling.PhaseChanged += ObservePhase;
+
+            Press(Key.I);
+            yield return Until(() => presentation.Exposure == 19, "The final recovery pose was not presented.");
+            exposures.Add(presentation.Exposure);
+            Assert.That(exposures, Is.EqualTo(System.Linq.Enumerable.Range(1, 19)));
+            Assert.That(sawRelay, Is.True);
+            Assert.That(boss.Health, Is.EqualTo(initialHealth - 40f));
+            yield return Until(() => gatling.Phase == GatlingPhase.Idle, "Gatling did not recover.");
+            AssertLayersCleared();
+            var animator = gatling.GetComponent<Animator>();
+            yield return Until(() => animator.GetCurrentAnimatorStateInfo(0).IsName("CombatIdle"),
+                "Luffy did not return to CombatIdle.");
+
+            void ObservePhase(GatlingPhase phase)
+            {
+                if (phase == GatlingPhase.Idle)
+                    return;
+                exposures.Add(presentation.Exposure);
+                if (phase == GatlingPhase.Preparation)
+                {
+                    accepted = Time.fixedTimeAsDouble;
+                    Assert.That(Renderer("Body").flipX, Is.True);
+                    Assert.That(Visual().forceRenderingOff, Is.True);
+                    return;
+                }
+
+                int index = gatling.Punch - 1;
+                double time = Time.fixedTimeAsDouble - accepted;
+                if (phase == GatlingPhase.Recovery)
+                {
+                    Assert.That(time, Is.EqualTo(0.96d).Within(0.001d));
+                    Assert.That(hitbox.IsActive, Is.False);
+                    return;
+                }
+
+                string side = index % 2 == 0 ? "Left" : "Right";
+                string other = index % 2 == 0 ? "Right" : "Left";
+                Assert.That(gatling.Arm.ToString(), Is.EqualTo(side));
+                var arm = Renderer(side + " Arm");
+                var fist = Renderer(side + " Fist");
+                Assert.That(arm.enabled && fist.enabled && arm.flipX && fist.flipX, Is.True);
+                Assert.That(arm.sortingOrder, Is.GreaterThan(Renderer("Body").sortingOrder));
+                Assert.That(fist.sortingOrder, Is.GreaterThan(arm.sortingOrder));
+
+                if (phase == GatlingPhase.Windup)
+                {
+                    Assert.That(time, Is.EqualTo(0.16d + index * 0.10d).Within(0.001d));
+                    Assert.That(hitbox.IsActive, Is.False);
+                    Assert.That(boss.Health, Is.EqualTo(initialHealth - 5f * index));
+                    if (index > 0)
+                    {
+                        var previousArm = Renderer(other + " Arm");
+                        var previousFist = Renderer(other + " Fist");
+                        Assert.That(previousArm.enabled && previousFist.enabled, Is.True);
+                        Assert.That(previousArm.flipX && previousFist.flipX, Is.True);
+                        Assert.That(previousArm.sortingOrder, Is.LessThan(previousFist.sortingOrder));
+                        Assert.That(previousFist.sortingOrder, Is.LessThan(Renderer("Body").sortingOrder));
+                        sawRelay = true;
+                    }
+                    return;
+                }
+
+                Assert.That(time, Is.EqualTo(0.22d + index * 0.10d).Within(0.001d));
+                // PhaseChanged precedes SampleArea in the same physics tick.
+                Assert.That(hitbox.IsActive, Is.False);
+                Assert.That(Renderer(other + " Arm").enabled, Is.False);
+                Assert.That(Renderer(other + " Fist").enabled, Is.False);
+                Assert.That(fist.transform.localPosition.x, Is.EqualTo(-1.85f).Within(0.001f));
+                Assert.That(fist.transform.localPosition.y, Is.EqualTo(index % 2 == 0 ? 0.20f : 0.04f).Within(0.001f));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CooldownAndEnergyRejectVisualsAndDisablingClearsBothPairs()
+        {
+            yield return UnlockGatling();
+            // Set up availability with the existing power ledger; no attack has been accepted yet.
+            Assert.That(powers.TryCommitLaunch(SpecialPower.GatlingGun), Is.True);
+            Press(Key.I);
+            yield return new WaitForSeconds(0.08f);
+            Assert.That(powers.Inspect(SpecialPower.GatlingGun).CooldownRemaining, Is.GreaterThan(0d));
+            Assert.That(presentation.Exposure, Is.Zero);
+            yield return Until(() => powers.Inspect(SpecialPower.GatlingGun).CooldownRemaining == 0d,
+                "Gatling cooldown did not expire.");
+            Assert.That(powers.TryCommitLaunch(SpecialPower.Bazooka), Is.True);
+            Assert.That(powers.Inspect(SpecialPower.GatlingGun).EnergyShortfall, Is.GreaterThan(0f));
+            Press();
+            yield return null;
+            Press(Key.I);
+            yield return new WaitForSeconds(0.08f);
+            Assert.That(powers.Inspect(SpecialPower.GatlingGun).Unlocked, Is.True);
+            Assert.That(presentation.Exposure, Is.Zero);
+            yield return Until(() => powers.Inspect(SpecialPower.GatlingGun).Ready, "Energy did not recover.");
+            Press();
+            yield return null;
+            Press(Key.I);
+            yield return Until(() => gatling.Phase == GatlingPhase.Windup && gatling.Punch == 2,
+                "Gatling did not reach the first relay.");
+            Assert.That(Renderer("Left Arm").enabled && Renderer("Right Arm").enabled, Is.True);
+            Assert.That(Renderer("Left Fist").flipX || Renderer("Right Fist").flipX, Is.False);
+            gatling.enabled = false;
+            AssertLayersCleared();
+        }
+
+        private SpriteRenderer Renderer(string layer) =>
+            gatling.transform.Find("Gatling " + layer).GetComponent<SpriteRenderer>();
+
+        private SpriteRenderer Visual() => gatling.transform.Find("Visual").GetComponent<SpriteRenderer>();
+
+        private void AssertLayersCleared()
+        {
+            Assert.That(presentation.Exposure, Is.Zero);
+            Assert.That(Visual().forceRenderingOff, Is.False);
+            foreach (string layer in new[] { "Body", "Left Arm", "Left Fist", "Right Arm", "Right Fist" })
+                Assert.That(Renderer(layer).enabled, Is.False, layer);
         }
 
         private IEnumerator UnlockGatling()
@@ -231,9 +366,30 @@ namespace Game.Tests.PlayMode
         private void AssertRejected()
         {
             Assert.That(gatling.Phase, Is.EqualTo(GatlingPhase.Idle));
+            Assert.That(presentation.Exposure, Is.Zero);
             Assert.That(powers.NextRequiredPower, Is.EqualTo(SpecialPower.GatlingGun));
             Assert.That(powers.Inspect(SpecialPower.GatlingGun).CooldownRemaining, Is.Zero);
             Assert.That(powers.Energy, Is.GreaterThanOrEqualTo(80f));
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterResetClearsTheBurstAndSceneReloadHasNoOldLayers()
+        {
+            yield return UnlockGatling();
+            Press(Key.I);
+            yield return Until(() => gatling.Phase == GatlingPhase.Windup && gatling.Punch == 2,
+                "Gatling did not reach the first relay.");
+            boss.GetComponent<AlvidaCombatPreview>().RestartEncounter();
+            Assert.That(gatling.Phase, Is.EqualTo(GatlingPhase.Idle));
+            AssertLayersCleared();
+            var oldBody = Renderer("Body");
+
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/_Game/Scenes/GatlingCombatPreview.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            Assert.That(oldBody == null, Is.True);
+            var fresh = Object.FindAnyObjectByType<LuffyGatlingPresentation>();
+            Assert.That(fresh.Exposure, Is.Zero);
+            Assert.That(fresh.transform.Find("Gatling Body"), Is.Null);
         }
 
         private TrainingTarget CloneTarget(float x) =>

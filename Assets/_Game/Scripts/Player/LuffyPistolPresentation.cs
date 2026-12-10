@@ -1,5 +1,6 @@
 using Game.Combat;
 using UnityEngine;
+using static Game.Player.SpecialSpriteLayers;
 
 namespace Game.Player
 {
@@ -37,9 +38,9 @@ namespace Game.Player
         {
             if (bodyLayer == null)
             {
-                bodyLayer = CreateLayer("Pistol Body");
-                armLayer = CreateLayer("Pistol Arm");
-                fistLayer = CreateLayer("Pistol Fist");
+                bodyLayer = Create(transform, "Pistol Body");
+                armLayer = Create(transform, "Pistol Arm");
+                fistLayer = Create(transform, "Pistol Fist");
             }
 
             Exposure = ExposureFor(pistol.Phase, pistol.PhaseProgress);
@@ -77,26 +78,6 @@ namespace Game.Player
             PistolPhase.Recovery => 9,
             _ => 0
         };
-
-        private SpriteRenderer CreateLayer(string objectName)
-        {
-            var layer = new GameObject(objectName).AddComponent<SpriteRenderer>();
-            layer.transform.SetParent(transform, false);
-            return layer;
-        }
-
-        private static void Place(SpriteRenderer layer, SpriteRenderer source, Sprite sprite,
-            Vector3 position, bool flip, int order)
-        {
-            layer.sharedMaterial = source.sharedMaterial;
-            layer.sortingLayerID = source.sortingLayerID;
-            layer.sortingOrder = source.sortingOrder + order;
-            layer.color = source.color;
-            layer.sprite = sprite;
-            layer.flipX = flip;
-            layer.transform.localPosition = position;
-            layer.enabled = true;
-        }
 
         internal void Clear()
         {

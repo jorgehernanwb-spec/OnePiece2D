@@ -12,6 +12,52 @@ namespace Game.Tests.EditMode
 {
     public sealed class LuffyGatlingAssetTests
     {
+        [TestCase("Gatling")]
+        [TestCase("Bazooka")]
+        public void PreviewBindsAllSpritesInTheAuthoredOrder(string preview)
+        {
+            var scene = EditorSceneManager.OpenPreviewScene($"Assets/_Game/Scenes/{preview}CombatPreview.unity");
+            try
+            {
+                var component = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponents<LuffyGatlingPresentation>()).Single();
+                var serialized = new SerializedObject(component);
+                Check("preparation", "Bodies/Gatling_Body_Prepare");
+                Check("leftLead", "Bodies/Gatling_Body_LeftLead");
+                Check("rightLead", "Bodies/Gatling_Body_RightLead");
+                Check("recovery", "Bodies/Gatling_Body_Recover");
+                Check("leftFist", "LeftFist/Gatling_Left_Fist");
+                Check("rightFist", "RightFist/Gatling_Right_Fist");
+                CheckArms("leftArms", "Left");
+                CheckArms("rightArms", "Right");
+
+                void Check(string property, string path) => CheckSprite(serialized.FindProperty(property), path);
+
+                void CheckArms(string property, string side)
+                {
+                    var list = serialized.FindProperty(property);
+                    string[] poses = { "Ready", "Short", "Medium", "Long", "Relay", "Retract" };
+                    Assert.That(list.arraySize, Is.EqualTo(poses.Length));
+                    for (int i = 0; i < poses.Length; i++)
+                        CheckSprite(list.GetArrayElementAtIndex(i), $"{side}Arm/Gatling_{side}_{poses[i]}");
+                }
+
+                void CheckSprite(SerializedProperty property, string path)
+                {
+                    var sprite = property.objectReferenceValue as Sprite;
+                    Assert.That(sprite, Is.Not.Null, property.propertyPath);
+                    Assert.That(AssetDatabase.GetAssetPath(sprite),
+                        Is.EqualTo($"Assets/_Game/Art/Characters/Luffy/Specials/Gatling/{path}.png"));
+                    Assert.That(sprite.pixelsPerUnit, Is.EqualTo(192f));
+                    Assert.That(sprite.texture.filterMode, Is.EqualTo(FilterMode.Point));
+                }
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
         [Test]
         public void PreviewContainsBothRealTechniquesAndAllPracticeActors()
         {
