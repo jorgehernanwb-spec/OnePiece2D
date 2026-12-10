@@ -16,11 +16,13 @@ namespace Game.Tests.EditMode
 
         private const string AftDeck = "Assets/_Game/Scenes/PrototypeAftDeck.unity";
 
+        private const string Arena = "Assets/_Game/Scenes/AlvidaArena.unity";
+
         [Test]
         public void BuildContainsOnlyThePlayableDecksInForwardOrder()
         {
             Assert.That(EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path),
-                Is.EqualTo(new[] { StartDeck, ForwardDeck, CargoDeck, AftDeck }));
+                Is.EqualTo(new[] { StartDeck, ForwardDeck, CargoDeck, AftDeck, Arena }));
             var initial = EditorSceneManager.OpenPreviewScene(StartDeck);
             try
             {
@@ -77,11 +79,29 @@ namespace Game.Tests.EditMode
             {
                 var roots = aft.GetRootGameObjects();
                 Assert.That(roots.Count(root => root.GetComponent<PrototypeRun>() != null), Is.EqualTo(1));
-                Assert.That(roots.Any(root => root.GetComponent<DeckExit>() != null), Is.False);
+                var exit = roots.Select(root => root.GetComponent<DeckExit>()).Single(value => value != null);
+                Assert.That(new SerializedObject(exit).FindProperty("destination").stringValue, Is.EqualTo(Arena));
+                var objective = new SerializedObject(exit.GetComponent<DeckEnemyObjective>());
+                Assert.That(objective.FindProperty("enemy").objectReferenceValue, Is.TypeOf<PirateGunner>());
             }
             finally
             {
                 EditorSceneManager.ClosePreviewScene(aft);
+            }
+
+            var arena = EditorSceneManager.OpenPreviewScene(Arena);
+            try
+            {
+                var roots = arena.GetRootGameObjects();
+                Assert.That(roots.Count(root => root.GetComponent<AlvidaBoss>() != null), Is.EqualTo(1));
+                Assert.That(roots.Count(root => root.GetComponent<Camera>() != null), Is.EqualTo(1));
+                Assert.That(roots.Count(root => root.GetComponent<PrototypeRunHud>() != null), Is.EqualTo(1));
+                Assert.That(roots.Any(root => root.GetComponent<DeckExit>() != null), Is.False);
+                Assert.That(roots.Any(root => root.GetComponent<AlvidaCombatPreview>() != null), Is.False);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(arena);
             }
         }
     }

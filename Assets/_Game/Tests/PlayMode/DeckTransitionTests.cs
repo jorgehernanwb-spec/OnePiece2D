@@ -21,6 +21,8 @@ namespace Game.Tests.PlayMode
         private const string ForwardDeck = "Assets/_Game/Scenes/PrototypeForwardDeck.unity";
         private const string CargoDeck = "Assets/_Game/Scenes/PrototypeCargoDeck.unity";
         private const string AftDeck = "Assets/_Game/Scenes/PrototypeAftDeck.unity";
+        private const string Arena = "Assets/_Game/Scenes/AlvidaArena.unity";
+        private const string AftWave = "prototype.aft-deck.gunner";
         private const string CargoWave = "prototype.cargo-deck.gunner";
         private const string ForwardWave = "prototype.forward-deck.gunner";
         private Keyboard keyboard;
@@ -30,6 +32,7 @@ namespace Game.Tests.PlayMode
         private int destinationLoads;
         private int cargoLoads;
         private int aftLoads;
+        private int arenaLoads;
 
         [UnitySetUp]
         public IEnumerator LoadStart()
@@ -45,6 +48,7 @@ namespace Game.Tests.PlayMode
             destinationLoads = 0;
             cargoLoads = 0;
             aftLoads = 0;
+            arenaLoads = 0;
             SceneManager.sceneLoaded += CountDestinationLoads;
             yield return SceneManager.LoadSceneAsync(StartDeck, LoadSceneMode.Single);
             yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not reach the starting deck.");
@@ -63,7 +67,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ThreeObjectivesOpenOneWayExitsAndRestartStartsAFreshRun()
+        public IEnumerator AllObjectivesOpenOneWayExitsAndArenaRestartStartsAFreshRun()
         {
             var run = Find<PrototypeRun>();
             var exit = Find<DeckExit>();
@@ -246,7 +250,8 @@ namespace Game.Tests.PlayMode
             Assert.That(Object.FindObjectsByType<PrototypeRunHud>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
             Assert.That(Object.FindObjectsByType<Camera>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
             Assert.That(Object.FindObjectsByType<RunPickup>(FindObjectsSortMode.None), Is.Empty);
-            Assert.That(Object.FindObjectsByType<DeckExit>(FindObjectsSortMode.None), Is.Empty);
+            var aftExit = Find<DeckExit>();
+            Assert.That(aftExit.IsOpen, Is.False);
             Press(Key.E, Key.D);
             yield return Until(() => aftBody.position.x > aftSpawn.x + 0.7f, "Movement did not resume on aft deck.");
             Press();
@@ -256,13 +261,70 @@ namespace Game.Tests.PlayMode
             Assert.That(aftBody.position.x, Is.EqualTo(aftSpawn.x).Within(0.05f));
             Assert.That(aftDefense.Health, Is.EqualTo(cargoHealth));
             Assert.That(aft.State.Lives, Is.EqualTo(2));
-            Hit(aftDefense, 999f);
-            yield return Until(() => aft.State.Phase == RunPhase.Playing && !aftDefense.IsInvulnerable,
-                "Life-loss respawn failed on aft deck.");
-            Assert.That(aft.State.Lives, Is.EqualTo(1));
-            Assert.That(aftDefense.Health, Is.EqualTo(aftDefense.MaximumHealth));
-            Hit(aftDefense, 999f);
-            yield return Until(() => aft.State.Phase == RunPhase.GameOver, "Aft deck did not reach Game Over.");
+            aftBody.position = new Vector2(aftExit.transform.position.x, -0.22f);
+            yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not reach the arena exit.");
+            Press(Key.E);
+            yield return new WaitForSeconds(0.12f);
+            Assert.That(arenaLoads, Is.Zero);
+            Press();
+            Hit(Find<PirateGunner>(), 999f);
+            yield return Until(() => aftExit.IsOpen, "The aft objective did not open the arena exit.");
+            Assert.That(progress.IsZoneComplete("prototype.aft-deck"), Is.True);
+            yield return Until(() => aftPowers.Inspect(SpecialPower.Pistol).Ready, "Pistol not ready before arena.");
+            Assert.That(aftPowers.TryCommitLaunch(SpecialPower.Pistol), Is.True);
+            float aftHealth = aftDefense.Health;
+            float aftGuard = aftDefense.Stamina;
+            float aftEnergy = aftPowers.Energy;
+            Press(Key.E);
+            yield return Until(() => SceneManager.GetActiveScene().path == Arena, "The arena did not load.");
+            Press();
+
+            var arena = Find<PrototypeRun>();
+            var defenseInArena = arena.GetComponent<LuffyDefense>();
+            var powersInArena = arena.GetComponent<LuffySpecialPowers>();
+            var arenaBody = arena.GetComponent<Rigidbody2D>();
+            var arenaSpawn = arena.GetComponent<PrototypeMovementBounds>().SpawnPosition;
+            var boss = Find<AlvidaBoss>();
+            Assert.That(arena.State, Is.SameAs(state));
+            Assert.That(arena.Progress, Is.SameAs(progress));
+            Assert.That(progress.IsWaveComplete(AftWave), Is.True);
+            Assert.That(defenseInArena.Health, Is.EqualTo(aftHealth));
+            Assert.That(defenseInArena.Stamina, Is.EqualTo(aftGuard).Within(0.5f));
+            Assert.That(arena.State.Lives, Is.EqualTo(2));
+            Assert.That(powersInArena.Energy, Is.EqualTo(aftEnergy).Within(0.05f));
+            Assert.That(powersInArena.Inspect(SpecialPower.Pistol).CooldownRemaining, Is.GreaterThan(0d));
+            Assert.That(powersInArena.NextRequiredPower, Is.Null);
+            Assert.That(arenaBody.position.x, Is.EqualTo(arenaSpawn.x).Within(0.05f));
+            Assert.That(boss.Health, Is.EqualTo(750f));
+            Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Phase1));
+            Assert.That(boss.GetComponent<AlvidaCombat>().Automatic, Is.True);
+            Assert.That(Object.FindObjectsByType<AlvidaBoss>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<PrototypeRun>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<PrototypeRunHud>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<Camera>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<DeckExit>(FindObjectsSortMode.None), Is.Empty);
+            arenaBody.position = new Vector2(3.5f, -7f);
+            yield return Until(() => arenaBody.position.y > -1f, "Arena pit respawn failed.");
+            Assert.That(arenaBody.position.x, Is.EqualTo(arenaSpawn.x).Within(0.05f));
+            Assert.That(arena.State.Lives, Is.EqualTo(2));
+
+            boss.ReceiveHit(new AttackHit(65f, Vector2.zero, HitReaction.Stagger, 0f, HitDelivery.Bazooka));
+            Assert.That(boss.Health, Is.EqualTo(685f));
+            Hit(boss, 400f);
+            yield return Until(() => boss.State == AlvidaBossState.Phase2, "Alvida did not enter phase two.");
+            Hit(boss, 999f);
+            Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Vulnerable));
+            Assert.That(boss.Health, Is.EqualTo(1f));
+            Hit(boss, 999f);
+            Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Vulnerable));
+            Hit(defenseInArena, 999f);
+            yield return Until(() => arena.State.Phase == RunPhase.Playing && !defenseInArena.IsInvulnerable,
+                "Life-loss respawn failed in the arena.");
+            Assert.That(arena.State.Lives, Is.EqualTo(1));
+            Assert.That(defenseInArena.Health, Is.EqualTo(defenseInArena.MaximumHealth));
+            Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Vulnerable));
+            Hit(defenseInArena, 999f);
+            yield return Until(() => arena.State.Phase == RunPhase.GameOver, "The arena did not reach Game Over.");
             Press(Key.R);
             yield return Until(() => SceneManager.GetActiveScene().path == StartDeck, "Restart did not return to the entry deck.");
             var fresh = Find<PrototypeRun>();
@@ -274,6 +336,8 @@ namespace Game.Tests.PlayMode
             Assert.That(Find<DeckExit>().IsOpen, Is.False);
             Assert.That(fresh.Progress.IsWaveComplete(ForwardWave), Is.False);
             Assert.That(fresh.Progress.IsWaveComplete(CargoWave), Is.False);
+            Assert.That(fresh.Progress.IsWaveComplete(AftWave), Is.False);
+            Assert.That(arenaLoads, Is.EqualTo(1));
             Assert.That(aftLoads, Is.EqualTo(1));
             Assert.That(cargoLoads, Is.EqualTo(1));
             Assert.That(destinationLoads, Is.EqualTo(1));
@@ -287,6 +351,8 @@ namespace Game.Tests.PlayMode
                 cargoLoads++;
             else if (scene.path == AftDeck)
                 aftLoads++;
+            else if (scene.path == Arena)
+                arenaLoads++;
         }
 
         private void Press(params Key[] keys) => InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
