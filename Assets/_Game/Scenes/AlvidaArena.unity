@@ -455,6 +455,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 126979773396946741, guid: 348451ae110d74a4f8a2499eef18919c, type: 3}
       insertIndex: -1
       addedObject: {fileID: 647762521}
+    - targetCorrespondingSourceObject: {fileID: 126979773396946741, guid: 348451ae110d74a4f8a2499eef18919c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 647762522}
   m_SourcePrefab: {fileID: 100100000, guid: 348451ae110d74a4f8a2499eef18919c, type: 3}
 --- !u!1 &647762518 stripped
 GameObject:
@@ -528,6 +531,20 @@ MonoBehaviour:
   vulnerableHealth: 1
   phase2TransitionSeconds: 0.6
   phase2HeavyRecoveryScale: 0.8
+--- !u!114 &647762522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 647762518}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 066f3c1ec3a849b283fa193c2953fe59, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.AlvidaLevelEnding
+  run: {fileID: 1060378045}
+  arenaCamera: {fileID: 1698152939}
 --- !u!1 &1290556265
 GameObject:
   m_ObjectHideFlags: 0

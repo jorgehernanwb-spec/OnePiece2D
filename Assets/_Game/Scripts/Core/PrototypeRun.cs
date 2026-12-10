@@ -85,9 +85,14 @@ namespace Game
             return true;
         }
 
-        public bool TryRestart()
+        public bool TryRestart() => TryRestart(completed: false);
+
+        internal bool TryRestartCompletedLevel() => TryRestart(completed: true);
+
+        private bool TryRestart(bool completed)
         {
-            if (IsLoading || !Application.CanStreamedLevelBeLoaded(entry) || !State.BeginRestart())
+            if (IsLoading || !Application.CanStreamedLevelBeLoaded(entry)
+                || !(completed ? State.BeginCompletedLevelRestart() : State.BeginRestart()))
                 return false;
             IsLoading = true;
             SceneManager.LoadSceneAsync(entry, LoadSceneMode.Single);

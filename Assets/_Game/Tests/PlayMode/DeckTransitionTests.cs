@@ -343,6 +343,72 @@ namespace Game.Tests.PlayMode
             Assert.That(destinationLoads, Is.EqualTo(1));
         }
 
+        [UnityTest]
+        public IEnumerator ArenaEndingWaitsForDefeatAndClearsOnRestart()
+        {
+            yield return SceneManager.LoadSceneAsync(Arena, LoadSceneMode.Single);
+            var run = Find<PrototypeRun>();
+            var boss = Find<AlvidaBoss>();
+            var ending = Find<AlvidaLevelEnding>();
+            var renderer = boss.GetComponent<SpriteRenderer>();
+            var animator = boss.GetComponent<Animator>();
+            var motor = run.GetComponent<LuffyMotor>();
+            var powers = run.GetComponent<LuffySpecialPowers>();
+            var bazooka = run.GetComponent<LuffyBazooka>();
+            int defeats = 0;
+            boss.Defeated += () => defeats++;
+            yield return Until(() => motor.IsGrounded, "Luffy did not land.");
+            Assert.That(boss.Health, Is.EqualTo(750f));
+            Assert.That(ending.IsDialogueVisible || ending.IsComplete, Is.False);
+
+            Hit(boss, 999f);
+            Assert.That(boss.Health, Is.EqualTo(1f));
+            Assert.That(ending.IsDialogueVisible || ending.IsComplete, Is.False);
+            Assert.That(powers.TryCommitLaunch(SpecialPower.Pistol), Is.True);
+            Assert.That(powers.TryCommitLaunch(SpecialPower.GatlingGun), Is.True);
+            Press(Key.U);
+            yield return Until(() => bazooka.Phase != BazookaPhase.Idle, "The missed Bazooka did not launch.");
+            Press();
+            yield return Until(() => bazooka.Phase == BazookaPhase.Idle, "The miss did not finish.");
+            Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Vulnerable));
+            Assert.That(defeats, Is.Zero);
+            Assert.That(ending.IsDialogueVisible || ending.IsComplete, Is.False);
+
+            Press(Key.A);
+            yield return Until(() => motor.FacingDirection < 0, "Luffy did not turn toward Alvida.");
+            Press();
+            yield return Until(() => powers.Inspect(SpecialPower.Bazooka).Ready, "Bazooka did not become ready.");
+            Press(Key.U);
+            yield return Until(() => boss.State == AlvidaBossState.Defeated, "A valid Bazooka did not win.");
+            Press();
+            Assert.That(defeats, Is.EqualTo(1));
+            Assert.That(ending.IsDialogueVisible || ending.IsComplete, Is.False);
+            yield return Until(() => ending.IsDialogueVisible, "The dialogue did not appear.");
+            Assert.That(animator.GetCurrentAnimatorStateInfo(0).normalizedTime, Is.GreaterThanOrEqualTo(1f));
+            Assert.That(renderer.sprite.name, Is.EqualTo("Defeat_08"));
+            Assert.That(run.State.Phase, Is.EqualTo(RunPhase.LevelComplete));
+            Assert.That(run.TryRestart(), Is.False);
+            yield return Until(() => ending.IsComplete, "The final presentation did not appear.");
+            Assert.That(ending.IsDialogueVisible, Is.False);
+            Assert.That(Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+
+            yield return Until(() => powers.Inspect(SpecialPower.Bazooka).Ready, "The post-victory cooldown did not finish.");
+            Press(Key.U, Key.J, Key.K, Key.D, Key.R);
+            yield return new WaitForSeconds(0.3f);
+            Assert.That(bazooka.Phase, Is.EqualTo(BazookaPhase.Idle));
+            Assert.That(powers.Inspect(SpecialPower.Bazooka).Ready, Is.True);
+            Assert.That(defeats, Is.EqualTo(1));
+            Assert.That(renderer.sprite.name, Is.EqualTo("Defeat_08"));
+            Assert.That(ending.IsComplete, Is.True);
+            Assert.That(run.State.Phase, Is.EqualTo(RunPhase.LevelComplete));
+            Press(Key.Enter);
+            yield return Until(() => run == null, "The completed level did not restart.");
+            var freshEnding = Find<AlvidaLevelEnding>();
+            Assert.That(freshEnding.IsDialogueVisible || freshEnding.IsComplete, Is.False);
+            Assert.That(Find<AlvidaBoss>().Health, Is.EqualTo(750f));
+            Assert.That(Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None), Is.Empty);
+        }
+
         private void CountDestinationLoads(Scene scene, LoadSceneMode mode)
         {
             if (scene.path == ForwardDeck)

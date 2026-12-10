@@ -1,5 +1,5 @@
 {
     "name": "Game.Runtime",
     "rootNamespace": "Game",
-    "references": ["Unity.InputSystem"]
+    "references": ["Unity.InputSystem", "UnityEngine.UI"]
 }
