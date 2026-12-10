@@ -20,6 +20,8 @@ namespace Game.Tests.PlayMode
         private const string StartDeck = "Assets/_Game/Scenes/PrototypeMovement.unity";
         private const string ForwardDeck = "Assets/_Game/Scenes/PrototypeForwardDeck.unity";
         private const string CargoDeck = "Assets/_Game/Scenes/PrototypeCargoDeck.unity";
+        private const string AftDeck = "Assets/_Game/Scenes/PrototypeAftDeck.unity";
+        private const string CargoWave = "prototype.cargo-deck.gunner";
         private const string ForwardWave = "prototype.forward-deck.gunner";
         private Keyboard keyboard;
         private bool previousRunInBackground;
@@ -27,6 +29,7 @@ namespace Game.Tests.PlayMode
         private InputSettings.EditorInputBehaviorInPlayMode previousRouting;
         private int destinationLoads;
         private int cargoLoads;
+        private int aftLoads;
 
         [UnitySetUp]
         public IEnumerator LoadStart()
@@ -41,6 +44,7 @@ namespace Game.Tests.PlayMode
             keyboard = InputSystem.AddDevice<Keyboard>();
             destinationLoads = 0;
             cargoLoads = 0;
+            aftLoads = 0;
             SceneManager.sceneLoaded += CountDestinationLoads;
             yield return SceneManager.LoadSceneAsync(StartDeck, LoadSceneMode.Single);
             yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not reach the starting deck.");
@@ -59,7 +63,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator BothObjectivesOpenOneWayExitsAndRestartStartsAFreshRun()
+        public IEnumerator ThreeObjectivesOpenOneWayExitsAndRestartStartsAFreshRun()
         {
             var run = Find<PrototypeRun>();
             var exit = Find<DeckExit>();
@@ -193,7 +197,8 @@ namespace Game.Tests.PlayMode
             Assert.That(Object.FindObjectsByType<PrototypeRunHud>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
             Assert.That(Object.FindObjectsByType<Camera>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
             Assert.That(Object.FindObjectsByType<RunPickup>(FindObjectsSortMode.None), Is.Empty);
-            Assert.That(Object.FindObjectsByType<DeckExit>(FindObjectsSortMode.None), Is.Empty);
+            var cargoExit = Find<DeckExit>();
+            Assert.That(cargoExit.IsOpen, Is.False);
             Press(Key.E, Key.D);
             yield return Until(() => cargoBody.position.x > cargoSpawn.x + 0.7f, "Movement did not resume in cargo.");
             Press();
@@ -202,13 +207,62 @@ namespace Game.Tests.PlayMode
             Assert.That(cargoBody.position.x, Is.EqualTo(cargoSpawn.x).Within(0.05f));
             Assert.That(cargoDefense.Health, Is.EqualTo(forwardHealth));
             Assert.That(cargo.State.Lives, Is.EqualTo(2));
-            Hit(cargoDefense, 999f);
-            yield return Until(() => cargo.State.Phase == RunPhase.Playing && !cargoDefense.IsInvulnerable,
-                "Life-loss respawn failed in cargo.");
-            Assert.That(cargo.State.Lives, Is.EqualTo(1));
-            Assert.That(cargoDefense.Health, Is.EqualTo(cargoDefense.MaximumHealth));
-            Hit(cargoDefense, 999f);
-            yield return Until(() => cargo.State.Phase == RunPhase.GameOver, "Cargo did not reach Game Over.");
+            cargoBody.position = new Vector2(cargoExit.transform.position.x, -0.22f);
+            yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not reach the third exit.");
+            Press(Key.E);
+            yield return new WaitForSeconds(0.12f);
+            Assert.That(aftLoads, Is.Zero);
+            Press();
+            Hit(Find<PirateGunner>(), 999f);
+            yield return Until(() => cargoExit.IsOpen, "The cargo objective did not open the third exit.");
+            Assert.That(progress.IsZoneComplete("prototype.cargo-deck"), Is.True);
+            yield return Until(() => cargoPowers.Inspect(SpecialPower.Bazooka).Ready, "Bazooka energy did not recover.");
+            Assert.That(cargoPowers.TryCommitLaunch(SpecialPower.Bazooka), Is.True);
+            float cargoHealth = cargoDefense.Health;
+            float cargoGuard = cargoDefense.Stamina;
+            float cargoEnergy = cargoPowers.Energy;
+            Press(Key.E);
+            yield return Until(() => SceneManager.GetActiveScene().path == AftDeck, "The third exit did not load aft deck.");
+            Press();
+
+            var aft = Find<PrototypeRun>();
+            var aftBody = aft.GetComponent<Rigidbody2D>();
+            var aftDefense = aft.GetComponent<LuffyDefense>();
+            var aftPowers = aft.GetComponent<LuffySpecialPowers>();
+            var aftSpawn = aft.GetComponent<PrototypeMovementBounds>().SpawnPosition;
+            Assert.That(aft.State, Is.SameAs(state));
+            Assert.That(aft.Progress, Is.SameAs(progress));
+            Assert.That(progress.IsWaveComplete(CargoWave), Is.True);
+            Assert.That(progress.IsWaveComplete(ForwardWave), Is.True);
+            Assert.That(progress.IsWaveComplete(PrototypeEncounterProgress.DeckWave), Is.True);
+            Assert.That(aft.State.Lives, Is.EqualTo(2));
+            Assert.That(aftDefense.Health, Is.EqualTo(cargoHealth));
+            Assert.That(aftDefense.Stamina, Is.EqualTo(cargoGuard).Within(0.5f));
+            Assert.That(aftPowers.Energy, Is.EqualTo(cargoEnergy).Within(0.05f));
+            Assert.That(aftPowers.Inspect(SpecialPower.Bazooka).CooldownRemaining, Is.GreaterThan(0d));
+            Assert.That(aftPowers.NextRequiredPower, Is.Null);
+            Assert.That(aftBody.position.x, Is.EqualTo(aftSpawn.x).Within(0.05f));
+            Assert.That(Object.FindObjectsByType<PrototypeRun>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<PrototypeRunHud>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<Camera>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<RunPickup>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(Object.FindObjectsByType<DeckExit>(FindObjectsSortMode.None), Is.Empty);
+            Press(Key.E, Key.D);
+            yield return Until(() => aftBody.position.x > aftSpawn.x + 0.7f, "Movement did not resume on aft deck.");
+            Press();
+            Assert.That(Camera.main.WorldToViewportPoint(aftBody.position).x, Is.InRange(0f, 1f));
+            aftBody.position = new Vector2(aftSpawn.x + 2f, -7f);
+            yield return Until(() => aftBody.position.y > -1f, "The aft pit did not respawn.");
+            Assert.That(aftBody.position.x, Is.EqualTo(aftSpawn.x).Within(0.05f));
+            Assert.That(aftDefense.Health, Is.EqualTo(cargoHealth));
+            Assert.That(aft.State.Lives, Is.EqualTo(2));
+            Hit(aftDefense, 999f);
+            yield return Until(() => aft.State.Phase == RunPhase.Playing && !aftDefense.IsInvulnerable,
+                "Life-loss respawn failed on aft deck.");
+            Assert.That(aft.State.Lives, Is.EqualTo(1));
+            Assert.That(aftDefense.Health, Is.EqualTo(aftDefense.MaximumHealth));
+            Hit(aftDefense, 999f);
+            yield return Until(() => aft.State.Phase == RunPhase.GameOver, "Aft deck did not reach Game Over.");
             Press(Key.R);
             yield return Until(() => SceneManager.GetActiveScene().path == StartDeck, "Restart did not return to the entry deck.");
             var fresh = Find<PrototypeRun>();
@@ -219,6 +273,8 @@ namespace Game.Tests.PlayMode
             Assert.That(fresh.GetComponent<LuffySpecialPowers>().NextRequiredPower, Is.EqualTo(SpecialPower.Pistol));
             Assert.That(Find<DeckExit>().IsOpen, Is.False);
             Assert.That(fresh.Progress.IsWaveComplete(ForwardWave), Is.False);
+            Assert.That(fresh.Progress.IsWaveComplete(CargoWave), Is.False);
+            Assert.That(aftLoads, Is.EqualTo(1));
             Assert.That(cargoLoads, Is.EqualTo(1));
             Assert.That(destinationLoads, Is.EqualTo(1));
         }
@@ -229,6 +285,8 @@ namespace Game.Tests.PlayMode
                 destinationLoads++;
             else if (scene.path == CargoDeck)
                 cargoLoads++;
+            else if (scene.path == AftDeck)
+                aftLoads++;
         }
 
         private void Press(params Key[] keys) => InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
