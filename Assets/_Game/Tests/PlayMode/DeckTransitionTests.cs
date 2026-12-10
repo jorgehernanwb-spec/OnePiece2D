@@ -1,0 +1,195 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using Game.Combat;
+using Game.Enemies;
+using Game.Items;
+using Game.Player;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed class DeckTransitionTests
+    {
+        private const string StartDeck = "Assets/_Game/Scenes/PrototypeMovement.unity";
+        private const string ForwardDeck = "Assets/_Game/Scenes/PrototypeForwardDeck.unity";
+        private Keyboard keyboard;
+        private bool previousRunInBackground;
+        private InputSettings.BackgroundBehavior previousFocus;
+        private InputSettings.EditorInputBehaviorInPlayMode previousRouting;
+        private int destinationLoads;
+
+        [UnitySetUp]
+        public IEnumerator LoadStart()
+        {
+            previousRunInBackground = Application.runInBackground;
+            previousFocus = InputSystem.settings.backgroundBehavior;
+            previousRouting = InputSystem.settings.editorInputBehaviorInPlayMode;
+            Application.runInBackground = true;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            keyboard = InputSystem.AddDevice<Keyboard>();
+            destinationLoads = 0;
+            SceneManager.sceneLoaded += CountDestinationLoads;
+            yield return SceneManager.LoadSceneAsync(StartDeck, LoadSceneMode.Single);
+            yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not reach the starting deck.");
+        }
+
+        [UnityTearDown]
+        public IEnumerator RestoreInput()
+        {
+            SceneManager.sceneLoaded -= CountDestinationLoads;
+            if (keyboard != null)
+                InputSystem.RemoveDevice(keyboard);
+            InputSystem.settings.backgroundBehavior = previousFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = previousRouting;
+            Application.runInBackground = previousRunInBackground;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WaveOpensOneWayExitAndRestartStartsAFreshRunFromTheBeginning()
+        {
+            var run = Find<PrototypeRun>();
+            var exit = Find<DeckExit>();
+            var body = run.GetComponent<Rigidbody2D>();
+            var defense = run.GetComponent<LuffyDefense>();
+            var bounds = run.GetComponent<PrototypeMovementBounds>();
+            var start = bounds.SpawnPosition;
+
+            body.position = new Vector2(start.x, -7f);
+            yield return Until(() => body.position.y > -1f, "The starting deck pit did not respawn.");
+            Assert.That(body.position.x, Is.EqualTo(start.x).Within(0.05f));
+            Assert.That(run.State.Lives, Is.EqualTo(3));
+
+            body.position = new Vector2(exit.transform.position.x, -0.22f);
+            yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not reach the exit.");
+            Assert.That(exit.IsOpen, Is.False);
+            Press(Key.E);
+            yield return new WaitForSeconds(0.12f);
+            Assert.That(SceneManager.GetActiveScene().path, Is.EqualTo(StartDeck));
+            Assert.That(destinationLoads, Is.Zero);
+            Press();
+
+            Hit(defense, 200f);
+            yield return Until(() => run.State.Phase == RunPhase.Playing && !defense.IsInvulnerable,
+                "Luffy did not recover his control after losing a life.");
+            Assert.That(run.State.Lives, Is.EqualTo(2));
+            Assert.That(body.position.x, Is.EqualTo(start.x).Within(0.05f));
+            var pirates = Object.FindObjectsByType<PirateSwordsman>(FindObjectsSortMode.None);
+            Assert.That(pirates, Has.Length.EqualTo(3));
+            foreach (var pirate in pirates)
+                Hit(pirate, 999f);
+            yield return Until(() => exit.IsOpen, "The real encounter event did not open the exit.");
+            var progress = run.Progress;
+            var state = run.State;
+            Assert.That(progress.IsZoneComplete(PrototypeEncounterProgress.DeckZone), Is.True);
+            Assert.That(progress.TryGetItem(PrototypeEncounterProgress.DeckDrop, out var drop), Is.True);
+            Assert.That(drop.Dropped && !drop.Collected, Is.True);
+
+            // Keep the optional pickup away from the exit regardless of where the pirates fell.
+            foreach (var pickup in Object.FindObjectsByType<RunPickup>(FindObjectsSortMode.None))
+            {
+                if (pickup.ItemId == PrototypeEncounterProgress.DeckDrop)
+                    pickup.transform.position = new Vector3(start.x + 2f, -0.22f, 0f);
+            }
+
+            var powers = run.GetComponent<LuffySpecialPowers>();
+            Assert.That(powers.TryCommitLaunch(SpecialPower.Pistol), Is.True);
+            body.position = new Vector2(exit.transform.position.x, -0.22f);
+            yield return Until(() => Find<LuffyMotor>().IsGrounded, "The open exit could not be reached.");
+            Hit(defense, 21f);
+            Press(Key.LeftShift);
+            yield return Until(() => defense.IsGuarding, "Guard did not start.");
+            defense.ReceiveMelee(10f, MeleeKind.Punch, body.position + Vector2.right * defense.Facing);
+            float health = defense.Health;
+            float guard = defense.Stamina;
+            Assert.That(health, Is.LessThan(defense.MaximumHealth));
+            Assert.That(guard, Is.LessThan(defense.MaximumStamina));
+            Press(Key.E);
+            yield return Until(() => SceneManager.GetActiveScene().path == ForwardDeck, "The exit did not load its destination.");
+            Press();
+
+            var landed = Find<PrototypeRun>();
+            var landedBody = landed.GetComponent<Rigidbody2D>();
+            var landedDefense = landed.GetComponent<LuffyDefense>();
+            var landedPowers = landed.GetComponent<LuffySpecialPowers>();
+            var spawn = landed.GetComponent<PrototypeMovementBounds>().SpawnPosition;
+            Assert.That(landed.State, Is.SameAs(state));
+            Assert.That(landed.Progress, Is.SameAs(progress));
+            Assert.That(landed.State.Lives, Is.EqualTo(2));
+            Assert.That(landedDefense.Health, Is.EqualTo(health));
+            Assert.That(landedDefense.Stamina, Is.EqualTo(guard));
+            Assert.That(landedPowers.Energy, Is.EqualTo(80f).Within(0.05f));
+            Assert.That(landedPowers.NextRequiredPower, Is.EqualTo(SpecialPower.GatlingGun));
+            Assert.That(landedPowers.Inspect(SpecialPower.Pistol).CooldownRemaining, Is.GreaterThan(0d));
+            Assert.That(progress.TryGetItem(PrototypeEncounterProgress.DeckDrop, out var transferredDrop), Is.True);
+            Assert.That(transferredDrop.Collected, Is.False);
+            Assert.That(landedBody.position.x, Is.EqualTo(spawn.x).Within(0.05f));
+            Assert.That(Object.FindObjectsByType<PrototypeRun>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<PrototypeRunHud>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<Camera>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<RunPickup>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(Object.FindObjectsByType<DeckExit>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(Camera.main.WorldToViewportPoint(landedBody.position).x, Is.InRange(0f, 1f));
+
+            Press(Key.E, Key.D);
+            yield return Until(() => landedBody.position.x > spawn.x + 0.7f, "Movement did not resume in the destination.");
+            Press();
+            Assert.That(destinationLoads, Is.EqualTo(1));
+            Assert.That(SceneManager.GetActiveScene().path, Is.EqualTo(ForwardDeck));
+            landedBody.position = new Vector2(spawn.x + 2f, -7f);
+            yield return Until(() => landedBody.position.y > -1f, "The forward deck pit did not respawn.");
+            Assert.That(landedBody.position.x, Is.EqualTo(spawn.x).Within(0.05f));
+            Assert.That(landedDefense.Health, Is.EqualTo(health));
+            Assert.That(landed.State.Lives, Is.EqualTo(2));
+
+            Hit(landedDefense, 999f);
+            yield return Until(() => landed.State.Phase == RunPhase.Playing && !landedDefense.IsInvulnerable,
+                "Life-loss respawn failed in the destination.");
+            Assert.That(landed.State.Lives, Is.EqualTo(1));
+            Assert.That(landedDefense.Health, Is.EqualTo(landedDefense.MaximumHealth));
+            Assert.That(landedPowers.NextRequiredPower, Is.EqualTo(SpecialPower.GatlingGun));
+            Hit(landedDefense, 999f);
+            yield return Until(() => landed.State.Phase == RunPhase.GameOver, "The destination did not reach Game Over.");
+            Press(Key.R);
+            yield return Until(() => SceneManager.GetActiveScene().path == StartDeck, "Restart did not return to the entry deck.");
+            var fresh = Find<PrototypeRun>();
+            Assert.That(fresh.Progress, Is.Not.SameAs(progress));
+            Assert.That(fresh.State.Lives, Is.EqualTo(3));
+            Assert.That(fresh.GetComponent<LuffyDefense>().Health, Is.EqualTo(100f));
+            Assert.That(fresh.GetComponent<LuffySpecialPowers>().Energy, Is.EqualTo(100f));
+            Assert.That(fresh.GetComponent<LuffySpecialPowers>().NextRequiredPower, Is.EqualTo(SpecialPower.Pistol));
+            Assert.That(Find<DeckExit>().IsOpen, Is.False);
+            Assert.That(destinationLoads, Is.EqualTo(1));
+        }
+
+        private void CountDestinationLoads(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.path == ForwardDeck)
+                destinationLoads++;
+        }
+
+        private void Press(params Key[] keys) => InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+
+        private static T Find<T>() where T : Object => Object.FindAnyObjectByType<T>();
+        private static void Hit(DamageReceiver receiver, float damage) =>
+            receiver.ReceiveHit(new AttackHit(damage, Vector2.zero, HitReaction.Stagger, 0f));
+
+        private static IEnumerator Until(Func<bool> predicate, string message)
+        {
+            double deadline = Time.timeAsDouble + 9d;
+            while (!predicate() && Time.timeAsDouble < deadline)
+                yield return new WaitForFixedUpdate();
+            Assert.That(predicate(), Is.True, message);
+        }
+    }
+}
+#endif

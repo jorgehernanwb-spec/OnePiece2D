@@ -19,7 +19,8 @@ namespace Game.Player
         private SpecialPowerState powers;
 
         private bool HasFinisherFunding => finisher?.IsAvailable == true;
-        public bool CanLaunch => isActiveAndEnabled && run.State.Phase == RunPhase.Playing && defense.IsAvailableForCombat;
+        public bool CanLaunch => isActiveAndEnabled && !run.IsLoading && run.State.Phase == RunPhase.Playing
+            && defense.IsAvailableForCombat;
         public float Energy => powers.EnergyAt(Time.timeAsDouble);
         public float MaximumEnergy => powers.MaximumEnergy;
         public SpecialPower? NextRequiredPower => powers.NextRequiredPower;

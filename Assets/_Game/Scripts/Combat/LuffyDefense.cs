@@ -33,6 +33,7 @@ namespace Game.Combat
 
         public override CombatTeam Team => CombatTeam.Player;
         public float Stamina => meter.Value;
+        internal GuardMeter Guard => meter;
         public float MaximumStamina => meter.Maximum;
         public float Health { get; private set; }
         public float MaximumHealth => maximumHealth;
@@ -62,6 +63,11 @@ namespace Game.Combat
             guard = InputSystem.actions.FindAction("Player/Guard", throwIfNotFound: true);
             meter = new GuardMeter(maximumStamina);
             Health = maximumHealth;
+            if (TryGetComponent<PrototypeRun>(out var run) && run.TryRestoreDefense(out float health, out var state))
+            {
+                Health = health;
+                meter = state;
+            }
         }
 
         private void Update()
