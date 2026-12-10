@@ -26,10 +26,33 @@ namespace Game.Tests.EditMode
                 Assert.That(bazooka.GetComponent<LuffyPistol>().LaunchBinding, Is.EqualTo("<Keyboard>/l"));
                 Assert.That(bazooka.GetComponent<LuffyGatlingGun>().LaunchBinding, Is.EqualTo("<Keyboard>/i"));
                 Assert.That(bazooka.GetComponent<BazookaPreview>(), Is.Not.Null);
+                var presentation = new SerializedObject(bazooka.GetComponent<LuffyBazookaPresentation>());
+                CheckSprites("bodies", "Bodies", "Bazooka_Body_", "Prepare", "Charge", "Thrust", "Recover");
+                foreach (string side in new[] { "Left", "Right" })
+                {
+                    string property = side.ToLowerInvariant();
+                    CheckSprites(property + "Arms", side + "Arm", $"Bazooka_{side}_", "Folded", "Start", "Long", "Retract");
+                    CheckSprites(property + "Palms", side + "Palm", $"Bazooka_{side}_", "Load", "Push");
+                }
                 var funding = new SerializedObject(bazooka.GetComponent<AlvidaFinisherFunding>());
                 Assert.That(funding.FindProperty("boss").objectReferenceValue, Is.SameAs(boss));
                 var panel = new SerializedObject(bazooka.GetComponent<SpecialPowersPreview>());
                 Assert.That(panel.FindProperty("showTestSpending").boolValue, Is.False);
+
+                void CheckSprites(string property, string folder, string prefix, params string[] names)
+                {
+                    const string root = "Assets/_Game/Art/Characters/Luffy/Specials/Bazooka";
+                    var list = presentation.FindProperty(property);
+                    Assert.That(list.arraySize, Is.EqualTo(names.Length));
+                    for (int i = 0; i < names.Length; i++)
+                    {
+                        var sprite = list.GetArrayElementAtIndex(i).objectReferenceValue as Sprite;
+                        Assert.That(sprite, Is.Not.Null);
+                        Assert.That(AssetDatabase.GetAssetPath(sprite), Is.EqualTo($"{root}/{folder}/{prefix}{names[i]}.png"));
+                        Assert.That(sprite.pixelsPerUnit, Is.EqualTo(192f));
+                        Assert.That(sprite.texture.filterMode, Is.EqualTo(FilterMode.Point));
+                    }
+                }
             }
             finally
             {

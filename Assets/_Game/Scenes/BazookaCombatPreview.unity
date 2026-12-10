@@ -727,6 +727,7 @@ GameObject:
   - component: {fileID: 1060378056}
   - component: {fileID: 1060378057}
   - component: {fileID: 1060378092}
+  - component: {fileID: 1060378093}
   m_Layer: 0
   m_Name: Luffy
   m_TagString: Untagged
@@ -1687,6 +1688,39 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 968cd86df21e4b1b9321bbb0ab5eab2e, type: 3}
   - {fileID: 21300000, guid: 92cfb895d301450394ccc3ee81df2829, type: 3}
   rightFist: {fileID: 21300000, guid: a4650d47a7094b7a91d9198c76c08c05, type: 3}
+--- !u!114 &1060378093
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060378023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a909858d2124f1a9d772451a0ed028c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.LuffyBazookaPresentation
+  bodies:
+  - {fileID: 21300000, guid: 183743824335417ead3f8ad6c63189af, type: 3}
+  - {fileID: 21300000, guid: 8708a9bc5ca540f2b51bc401fb817498, type: 3}
+  - {fileID: 21300000, guid: e5b5a12bebce41dc820dfe6d6aed9f2a, type: 3}
+  - {fileID: 21300000, guid: 43ab8115577d4b579c287f75c26830e4, type: 3}
+  leftArms:
+  - {fileID: 21300000, guid: 802ff20a53f840d09160aee685ad1e49, type: 3}
+  - {fileID: 21300000, guid: fb8081db79914272acc19a623a737372, type: 3}
+  - {fileID: 21300000, guid: 8f9338f71f2747e3b00de8eee394e138, type: 3}
+  - {fileID: 21300000, guid: 11791285bfa644b68b58768da5505e72, type: 3}
+  leftPalms:
+  - {fileID: 21300000, guid: b885d8d0143a4601846f5c745341756f, type: 3}
+  - {fileID: 21300000, guid: 25b28800d9264e8c982218023f66b766, type: 3}
+  rightArms:
+  - {fileID: 21300000, guid: b5fc31bb983242578914891cbee3beef, type: 3}
+  - {fileID: 21300000, guid: a7a54ed0f6644eb48588d1c8778af5a3, type: 3}
+  - {fileID: 21300000, guid: 62c74f9aff49492a90c59c0763355966, type: 3}
+  - {fileID: 21300000, guid: 276b630856774326a6af1b086ab31945, type: 3}
+  rightPalms:
+  - {fileID: 21300000, guid: b48f900fd565434896468024d9e8075d, type: 3}
+  - {fileID: 21300000, guid: 73a44e53aaf04895b2d72a8eafd20c0b, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

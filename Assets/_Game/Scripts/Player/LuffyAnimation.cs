@@ -47,6 +47,8 @@ namespace Game.Player
         private LuffyPistolPresentation pistolSprites;
         private LuffyGatlingGun gatling;
         private LuffyGatlingPresentation gatlingSprites;
+        private LuffyBazooka bazooka;
+        private LuffyBazookaPresentation bazookaSprites;
         private bool showingSpecial;
         private float hatClipLength;
         private float previousX;
@@ -69,6 +71,9 @@ namespace Game.Player
             gatlingSprites = GetComponent<LuffyGatlingPresentation>();
             if (gatlingSprites != null)
                 gatling = GetComponent<LuffyGatlingGun>();
+            bazookaSprites = GetComponent<LuffyBazookaPresentation>();
+            if (bazookaSprites != null)
+                bazooka = GetComponent<LuffyBazooka>();
             previousX = transform.position.x;
             if (combat != null)
             {
@@ -93,6 +98,8 @@ namespace Game.Player
                 pistol.PhaseChanged += ShowPistolPhase;
             if (gatling != null)
                 gatling.PhaseChanged += ShowGatlingPhase;
+            if (bazooka != null)
+                bazooka.PhaseChanged += ShowBazookaPhase;
         }
 
         private void OnDisable()
@@ -105,6 +112,8 @@ namespace Game.Player
                 pistol.PhaseChanged -= ShowPistolPhase;
             if (gatling != null)
                 gatling.PhaseChanged -= ShowGatlingPhase;
+            if (bazooka != null)
+                bazooka.PhaseChanged -= ShowBazookaPhase;
             ClearSpecial();
             showingAttack = false;
             showingDefense = false;
@@ -297,13 +306,17 @@ namespace Game.Player
         }
 
         private bool SpecialIsPlaying => (pistolSprites != null && pistolSprites.IsPlaying)
-            || (gatlingSprites != null && gatlingSprites.IsPlaying);
+            || (gatlingSprites != null && gatlingSprites.IsPlaying)
+            || (bazookaSprites != null && bazookaSprites.IsPlaying);
 
         private void ShowPistolPhase(PistolPhase phase) =>
             ShowSpecialPhase(phase == PistolPhase.Preparation, phase == PistolPhase.Recovery);
 
         private void ShowGatlingPhase(GatlingPhase phase) =>
             ShowSpecialPhase(phase == GatlingPhase.Preparation, phase == GatlingPhase.Recovery);
+
+        private void ShowBazookaPhase(BazookaPhase phase) =>
+            ShowSpecialPhase(phase == BazookaPhase.Preparation, phase == BazookaPhase.Recovery);
 
         private void ShowSpecialPhase(bool preparing, bool recovering)
         {
@@ -335,8 +348,10 @@ namespace Game.Player
             }
             if (pistolSprites != null && pistolSprites.IsPlaying)
                 pistolSprites.Present(visual);
-            else
+            else if (gatlingSprites != null && gatlingSprites.IsPlaying)
                 gatlingSprites.Present(visual);
+            else
+                bazookaSprites.Present(visual);
         }
 
         private void ClearSpecial()
@@ -345,6 +360,7 @@ namespace Game.Player
                 return;
             pistolSprites?.Clear();
             gatlingSprites?.Clear();
+            bazookaSprites?.Clear();
             visual.forceRenderingOff = false;
             showingSpecial = false;
         }

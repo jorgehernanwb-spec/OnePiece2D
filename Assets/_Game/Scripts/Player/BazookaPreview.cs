@@ -8,8 +8,13 @@ namespace Game.Player
     {
         [SerializeField] private Camera previewCamera;
         private LuffyBazooka bazooka;
+        private LuffyBazookaPresentation presentation;
 
-        private void Awake() => bazooka = GetComponent<LuffyBazooka>();
+        private void Awake()
+        {
+            bazooka = GetComponent<LuffyBazooka>();
+            presentation = GetComponent<LuffyBazookaPresentation>();
+        }
 
         private void OnGUI()
         {
@@ -25,7 +30,7 @@ namespace Game.Player
             GUI.color = new Color(0.88f, 0.63f, 1f);
             GUI.DrawTexture(new Rect(panel.x + 12f, panel.y + 55f, 204f * bazooka.PhaseProgress, 4f),
                 Texture2D.whiteTexture);
-            if (previewCamera != null)
+            if (previewCamera != null && (presentation == null || presentation.Exposure == 0))
             {
                 PaintArm(Vector2.up * 0.11f);
                 PaintArm(Vector2.down * 0.11f);
