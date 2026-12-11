@@ -3,6 +3,8 @@ using Game.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+using Game.Audio;
+
 namespace Game.Combat
 {
     public enum MeleeKind { Punch, Sword }
@@ -158,6 +160,7 @@ namespace Game.Combat
             LastImpact = impact;
             hitFeedbackUntil = Time.timeAsDouble + 0.16;
             Health = Mathf.Max(0f, Health - damage);
+            ShipAudio.Play(impact == DefenseImpact.Blocked ? ShipCue.Guard : ShipCue.Hurt, this);
             if (IsDefeated)
                 Defeated?.Invoke();
         }

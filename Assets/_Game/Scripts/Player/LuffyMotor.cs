@@ -1,5 +1,7 @@
 ﻿using UnityEngine;
 
+using Game.Audio;
+
 namespace Game.Player
 {
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
@@ -19,6 +21,7 @@ namespace Game.Player
         private bool awaitingRespawnContacts;
         private float punchPushSpeed;
         private double punchPushUntil;
+        private float previousVerticalSpeed;
 
         public bool HoldCrouchForAttack { get; set; }
         internal bool SpecialActionLocked { get; set; }
@@ -41,8 +44,11 @@ namespace Game.Player
         private void FixedUpdate()
         {
             var velocity = body.linearVelocity;
+            bool wasAirborne = !IsGrounded && !awaitingRespawnContacts;
             IsGrounded = !awaitingRespawnContacts && velocity.y <= 0.01f && groundCheck.HasSupport();
             awaitingRespawnContacts = false;
+            if (wasAirborne && IsGrounded && previousVerticalSpeed < -0.1f)
+                ShipAudio.Play(previousVerticalSpeed < -8.5f ? ShipCue.HardLand : ShipCue.Land, this);
             SetCrouching(IsGrounded && !SpecialActionLocked && (CrouchRequested || HoldCrouchForAttack));
 
             float horizontal = IsCrouching || SpecialActionLocked ? 0f : controls.Horizontal;
@@ -56,9 +62,11 @@ namespace Game.Player
             {
                 velocity.y = jumpSpeed;
                 IsGrounded = false;
+                ShipAudio.Play(ShipCue.Jump, this);
             }
 
             body.linearVelocity = velocity;
+            previousVerticalSpeed = velocity.y;
         }
 
         internal void ApplyPunchPush(float distance, float duration)
@@ -76,6 +84,7 @@ namespace Game.Player
             controls.ConsumeJump();
             IsGrounded = false;
             awaitingRespawnContacts = true;
+            previousVerticalSpeed = 0f;
             SetCrouching(false);
         }
 

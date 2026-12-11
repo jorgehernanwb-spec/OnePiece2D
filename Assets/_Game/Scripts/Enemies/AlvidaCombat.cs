@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Game.Combat;
 using UnityEngine;
 
+using Game.Audio;
+
 namespace Game.Enemies
 {
     public enum AlvidaAttack { Sweep, Smash, Impact }
@@ -207,6 +209,13 @@ namespace Game.Enemies
         {
             Phase = phase;
             phaseEnd = now + duration;
+            if (phase == AlvidaAttackPhase.Active)
+                ShipAudio.Play(CurrentAttack switch
+                {
+                    AlvidaAttack.Sweep => ShipCue.Sweep,
+                    AlvidaAttack.Smash => ShipCue.Smash,
+                    _ => ShipCue.GroundImpact
+                }, this);
         }
 
         internal void SetEncounterPaused(bool paused)

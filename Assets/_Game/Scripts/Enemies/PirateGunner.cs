@@ -3,6 +3,8 @@ using Game.Combat;
 using UnityEngine;
 using UnityEngine.Serialization;
 
+using Game.Audio;
+
 namespace Game.Enemies
 {
     public enum GunnerState { Idle, Reposition, Aim, Shoot, Reload, GunBash, Hit, Knockdown, GetUp, Defeated, Jump, Fall, Land }
@@ -451,6 +453,7 @@ namespace Game.Enemies
                 CombatProjectile.Spawn("Gunner Bullet", this, muzzle, heading, projectileSpeed, firingRange,
                     shotDamage, reflectionRange, terrain, bulletSprite);
                 presentation.Flash(muzzle, bulletSprite);
+                ShipAudio.Play(ShipCue.Shot, this);
                 fired = true;
                 ShotsFired++;
                 reloadUntil = enteredAt + shootDuration + reloadDuration;
@@ -491,6 +494,8 @@ namespace Game.Enemies
                 fired = false;
 
             State = next;
+            if (next == GunnerState.GunBash)
+                ShipAudio.Play(ShipCue.Punch, this);
             enteredAt = Time.timeAsDouble;
             float deathStart = next == GunnerState.Defeated && presentation.IsProne ? 0.67f : 0f;
             stateDuration = duration * (1f - deathStart);

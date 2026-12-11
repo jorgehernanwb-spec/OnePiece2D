@@ -4,6 +4,8 @@ using Game.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+using Game.Audio;
+
 namespace Game
 {
     [DisallowMultipleComponent]
@@ -20,6 +22,7 @@ namespace Game
         private LuffyCombat combat;
         private Collider2D area;
         private Collider2D playerCollider;
+        private bool wasOpen;
 
         public bool IsOpen => run.Progress.IsWaveComplete(waveId);
 
@@ -30,17 +33,23 @@ namespace Game
             motor = run.GetComponent<LuffyMotor>();
             combat = run.GetComponent<LuffyCombat>();
             playerCollider = run.GetComponent<BoxCollider2D>();
+            wasOpen = IsOpen;
         }
 
         private void Update()
         {
-            marker.color = IsOpen ? new Color(0.35f, 0.78f, 0.60f, 0.85f)
+            bool open = IsOpen;
+            if (open && !wasOpen)
+                ShipAudio.Play(ShipCue.ExitOpen, this);
+            wasOpen = open;
+            marker.color = open ? new Color(0.35f, 0.78f, 0.60f, 0.85f)
                 : new Color(0.78f, 0.43f, 0.32f, 0.65f);
             var keyboard = Keyboard.current;
-            if (keyboard == null || !keyboard.eKey.wasPressedThisFrame || !IsOpen
+            if (keyboard == null || !keyboard.eKey.wasPressedThisFrame || !open
                 || !motor.IsGrounded || combat.IsAttacking || !area.Distance(playerCollider).isOverlapped)
                 return;
-            run.TryAdvance(destination);
+            if (run.TryAdvance(destination))
+                ShipAudio.Play(ShipCue.Exit, this);
         }
 
         private void OnGUI()

@@ -1,5 +1,7 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using Game.Audio;
+using Game.Enemies;
 
 namespace Game.Combat
 {
@@ -56,9 +58,23 @@ namespace Game.Combat
                 if (CombatRules.CanAffect(source != null ? source.Team : null, source, receiver)
                     && (!frontOnly || IsAhead(receiver, overlap.attachedRigidbody, origin.x, facing))
                     && hitTargets.Add(receiver))
+                {
+                    float previous = ImpactValue(receiver);
                     receiver.ReceiveHit(definition.CreateHit(facing, delivery, origin));
+                    if (ImpactValue(receiver) < previous)
+                        ShipAudio.Play(delivery == HitDelivery.Bazooka ? ShipCue.BazookaHit : ShipCue.Hit, this);
+                }
             }
         }
+
+        private static float ImpactValue(DamageReceiver receiver) => receiver switch
+        {
+            AlvidaBoss alvida => alvida.Health,
+            EncounterPirate pirate => pirate.Health,
+            TrainingTarget target => target.Health,
+            TrainingPirate target => -target.DamageReceived,
+            _ => 0f
+        };
 
         private static bool IsAhead(DamageReceiver receiver, Rigidbody2D body, float originX, int facing)
         {

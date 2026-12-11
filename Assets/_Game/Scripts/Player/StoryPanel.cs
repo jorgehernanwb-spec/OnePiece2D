@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+using Game.Audio;
+
 namespace Game.Player
 {
     internal sealed class StoryPanel
@@ -30,6 +32,7 @@ namespace Game.Player
             title.text = heading;
             line.text = message;
             panel.gameObject.SetActive(true);
+            ShipAudio.Play(ShipCue.Dialogue, panel);
         }
 
         internal void Hide() => panel.gameObject.SetActive(false);
