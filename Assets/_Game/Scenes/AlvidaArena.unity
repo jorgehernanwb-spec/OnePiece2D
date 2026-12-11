@@ -733,6 +733,7 @@ GameObject:
   - component: {fileID: 1060378039}
   - component: {fileID: 1060378041}
   - component: {fileID: 1060378045}
+  - component: {fileID: 1060378100}
   - component: {fileID: 1060378042}
   - component: {fileID: 1060378043}
   - component: {fileID: 1060378044}
@@ -1570,6 +1571,28 @@ MonoBehaviour:
   rightPalms:
   - {fileID: 21300000, guid: b48f900fd565434896468024d9e8075d, type: 3}
   - {fileID: 21300000, guid: 73a44e53aaf04895b2d72a8eafd20c0b, type: 3}
+--- !u!114 &1060378100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060378023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ba6a1066a6046b79ff48cefab1af8b5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.DeckStory
+  arenaBoss: {fileID: 647762521}
+  beats:
+  - id: alvida-intro
+    minimumX: -4.7
+    requiredWave:
+    lines:
+    - speaker: Alvida
+      text: '¡En mi barco, nadie me desafía!'
+    - speaker: Luffy
+      text: 'Entonces te toca conocerme.'
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

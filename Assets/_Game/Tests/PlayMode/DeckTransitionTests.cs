@@ -406,7 +406,41 @@ namespace Game.Tests.PlayMode
             var freshEnding = Find<AlvidaLevelEnding>();
             Assert.That(freshEnding.IsDialogueVisible || freshEnding.IsComplete, Is.False);
             Assert.That(Find<AlvidaBoss>().Health, Is.EqualTo(750f));
-            Assert.That(Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(freshEnding.GetComponentInChildren<Canvas>(), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator StoryAdvancesOnOnePressAndSurvivesRespawn()
+        {
+            var run = Find<PrototypeRun>();
+            var story = Find<DeckStory>();
+            var body = run.GetComponent<Rigidbody2D>();
+            yield return Until(() => story.ActiveId == "coby-intro", "The introduction did not open.");
+            Press(Key.E, Key.D);
+            float startX = body.position.x;
+            yield return Until(() => body.position.x > startX + 0.25f, "The introduction blocked movement.");
+            Press();
+            Assert.That(story.LineIndex, Is.Zero);
+            Assert.That(SceneManager.GetActiveScene().path, Is.EqualTo(StartDeck));
+
+            Press(Key.F);
+            yield return Until(() => story.LineIndex == 1, "F did not advance to Luffy.");
+            yield return new WaitForSeconds(0.3f);
+            Assert.That(story.ActiveId, Is.EqualTo("coby-intro"));
+            Assert.That(story.LineIndex, Is.EqualTo(1));
+            Press();
+            yield return null;
+            Press(Key.F);
+            yield return Until(() => run.Progress.IsConversationComplete("coby-intro"), "F did not close the introduction.");
+            Press();
+            body.position = new Vector2(startX, -7f);
+            yield return Until(() => body.position.y > -1f, "The pit did not respawn.");
+            Assert.That(run.Progress.IsConversationComplete("coby-intro"), Is.True);
+            Assert.That(story.ActiveId, Is.Null);
+            body.position = new Vector2(6.2f, -0.23f);
+            yield return Until(() => story.ActiveId == "swordsmen-warning", "The deck warning did not open.");
+            Assert.That(story.LineIndex, Is.Zero);
+            Assert.That(story.GetComponentInChildren<Canvas>(), Is.Not.Null);
         }
 
         private void CountDestinationLoads(Scene scene, LoadSceneMode mode)

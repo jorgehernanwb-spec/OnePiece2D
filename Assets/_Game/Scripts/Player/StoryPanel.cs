@@ -32,12 +32,14 @@ namespace Game.Player
             panel.gameObject.SetActive(true);
         }
 
-        internal void Place(Camera camera)
+        internal void Hide() => panel.gameObject.SetActive(false);
+
+        internal void Place(Camera camera, float viewportY = 0.135f, float viewportWidth = 640f / 704f)
         {
             float height = 2f * camera.orthographicSize;
-            float scale = Mathf.Min(height / 580f, height * camera.aspect / 704f);
+            float scale = Mathf.Min(height / 580f, height * camera.aspect * viewportWidth / panel.rect.width);
             panel.localScale = Vector3.one * scale;
-            panel.SetPositionAndRotation(camera.ViewportToWorldPoint(new Vector3(0.5f, 0.135f, 2f)),
+            panel.SetPositionAndRotation(camera.ViewportToWorldPoint(new Vector3(0.5f, viewportY, 2f)),
                 camera.transform.rotation);
         }
 

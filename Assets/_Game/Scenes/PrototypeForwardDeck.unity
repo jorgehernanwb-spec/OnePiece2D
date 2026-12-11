@@ -417,6 +417,7 @@ GameObject:
   - component: {fileID: 1060378041}
   - component: {fileID: 1060378042}
   - component: {fileID: 1060378045}
+  - component: {fileID: 1060378100}
   - component: {fileID: 1060378044}
   - component: {fileID: 1060378043}
   - component: {fileID: 1060378047}
@@ -1573,6 +1574,26 @@ MonoBehaviour:
   run: {fileID: 1060378045}
   waveId: prototype.forward-deck.gunner
   zoneId: prototype.forward-deck
+--- !u!114 &1060378100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060378023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ba6a1066a6046b79ff48cefab1af8b5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.DeckStory
+  arenaBoss: {fileID: 0}
+  beats:
+  - id: gunner-warning
+    minimumX: 3.2
+    requiredWave:
+    lines:
+    - speaker: Pistolero
+      text: '¡Otro paso y te las verás conmigo!'
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
