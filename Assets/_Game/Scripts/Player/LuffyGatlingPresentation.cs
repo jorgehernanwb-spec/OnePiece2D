@@ -91,6 +91,8 @@ namespace Game.Player
                     float previousHeight = ShoulderY(outgoing) + FullExtensionDelta(outgoing);
                     ShowArm(source, outgoing, reach > 240f ? Pose.Long : Pose.Relay, reach,
                         Mathf.Lerp(previousHeight, ShoulderY(outgoing), relay), flip, -2, 1f - relay);
+                    // The cuff can recede behind Luffy while the next fist takes the lead.
+                    fists[outgoing].enabled = false;
                 }
 
                 float reachIn = Mathf.Lerp(Reach[(int)Pose.Ready], maximum, progress);

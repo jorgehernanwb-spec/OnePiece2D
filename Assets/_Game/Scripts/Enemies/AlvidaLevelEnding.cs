@@ -14,6 +14,8 @@ namespace Game.Enemies
 
         [SerializeField] private PrototypeRun run;
         [SerializeField] private Camera arenaCamera;
+        [SerializeField] private SpriteRenderer cobyVisual;
+        [SerializeField] private BoxCollider2D victoryDeck;
 
         private AlvidaBoss boss;
         private Animator animator;
@@ -60,6 +62,9 @@ namespace Game.Enemies
                 run.GetComponent<Rigidbody2D>().linearVelocityX = 0f;
             }
 
+            if (run.State.Phase == RunPhase.LevelComplete && HasFinalPose())
+                SeparateVictorySprites();
+
             if (IsComplete)
             {
                 var keyboard = Keyboard.current;
@@ -89,8 +94,32 @@ namespace Game.Enemies
         private bool DefeatAnimationFinished()
         {
             var state = animator.GetCurrentAnimatorStateInfo(0);
-            return state.shortNameHash == DefeatState && state.normalizedTime >= 1f
-                && bossSprite.sprite != null && bossSprite.sprite.name == "Defeat_08";
+            return state.shortNameHash == DefeatState && state.normalizedTime >= 1f && HasFinalPose();
+        }
+
+        private bool HasFinalPose() => bossSprite.sprite != null && bossSprite.sprite.name == "Defeat_08";
+
+        private void SeparateVictorySprites()
+        {
+            if (cobyVisual == null || victoryDeck == null)
+                return;
+
+            Bounds coby = cobyVisual.bounds;
+            Bounds alvida = bossSprite.bounds;
+            if (!coby.Intersects(alvida))
+                return;
+
+            const float clearance = 0.10f;
+            Bounds deck = victoryDeck.bounds;
+            float left = alvida.min.x - coby.max.x - clearance;
+            float right = alvida.max.x - coby.min.x + clearance;
+            bool fitsLeft = coby.min.x + left >= deck.min.x + clearance;
+            bool fitsRight = coby.max.x + right <= deck.max.x - clearance;
+            if (fitsLeft || fitsRight)
+            {
+                float offset = fitsLeft && (!fitsRight || -left <= right) ? left : right;
+                cobyVisual.transform.position += Vector3.right * offset;
+            }
         }
     }
 }

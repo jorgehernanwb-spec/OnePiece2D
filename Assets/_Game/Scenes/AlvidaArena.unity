@@ -545,6 +545,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::Game.Enemies.AlvidaLevelEnding
   run: {fileID: 1060378045}
   arenaCamera: {fileID: 1698152939}
+  cobyVisual: {fileID: 2013362702}
+  victoryDeck: {fileID: 1290556266}
 --- !u!1 &1290556265
 GameObject:
   m_ObjectHideFlags: 0
@@ -1504,6 +1506,11 @@ PrefabInstance:
 --- !u!4 &2013362701 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 102, guid: e86892289f9940f48791d3e16695abe1, type: 3}
+  m_PrefabInstance: {fileID: 2013362700}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &2013362702 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 203, guid: e86892289f9940f48791d3e16695abe1, type: 3}
   m_PrefabInstance: {fileID: 2013362700}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &1060378092

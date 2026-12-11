@@ -148,8 +148,10 @@ namespace Game.Player
             arm.transform.localScale = new Vector3(scaleX, scaleY, 1f);
             arm.transform.localRotation = Quaternion.Euler(0f, 0f, rotation * Mathf.Rad2Deg * (flip ? -1f : 1f));
 
+            // Keep the rear arm behind the bodies and bring its open palm forward at contact.
+            int palmOrder = pushing && side == 0 ? 3 : order + 1;
             Place(palms[side], source, (side == 0 ? leftPalms : rightPalms)[pushing ? 1 : 0],
-                Position(wrist, flip, z), flip, order + 1);
+                Position(wrist, flip, z), flip, palmOrder);
         }
 
         private void HideLimbs()

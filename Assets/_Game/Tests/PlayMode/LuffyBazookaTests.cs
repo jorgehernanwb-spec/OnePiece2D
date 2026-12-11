@@ -323,8 +323,10 @@ namespace Game.Tests.PlayMode
                 {
                     AssertPeakPair("Left", new Vector2(585, 14), 129);
                     AssertPeakPair("Right", new Vector2(562, -11), 170);
-                    Assert.That(Renderer("Left Palm").sortingOrder, Is.LessThan(Renderer("Body").sortingOrder));
+                    Assert.That(Renderer("Left Arm").sortingOrder, Is.LessThan(Renderer("Body").sortingOrder));
                     Assert.That(Renderer("Body").sortingOrder, Is.LessThan(Renderer("Right Arm").sortingOrder));
+                    Assert.That(Renderer("Right Palm").sortingOrder, Is.GreaterThan(Renderer("Right Arm").sortingOrder));
+                    Assert.That(Renderer("Left Palm").sortingOrder, Is.GreaterThan(Renderer("Right Palm").sortingOrder));
                     sampledPeak = true;
                 }
                 if (exposure >= 8)

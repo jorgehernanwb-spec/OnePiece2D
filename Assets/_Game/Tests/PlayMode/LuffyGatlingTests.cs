@@ -291,10 +291,9 @@ namespace Game.Tests.PlayMode
                     {
                         var previousArm = Renderer(other + " Arm");
                         var previousFist = Renderer(other + " Fist");
-                        Assert.That(previousArm.enabled && previousFist.enabled, Is.True);
-                        Assert.That(previousArm.flipX && previousFist.flipX, Is.True);
-                        Assert.That(previousArm.sortingOrder, Is.LessThan(previousFist.sortingOrder));
-                        Assert.That(previousFist.sortingOrder, Is.LessThan(Renderer("Body").sortingOrder));
+                        Assert.That(previousArm.enabled && previousArm.flipX, Is.True);
+                        Assert.That(previousArm.sortingOrder, Is.LessThan(Renderer("Body").sortingOrder));
+                        Assert.That(previousFist.enabled, Is.False);
                         sawRelay = true;
                     }
                     return;
