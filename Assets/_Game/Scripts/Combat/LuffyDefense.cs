@@ -74,7 +74,7 @@ namespace Game.Combat
 
         private void Update()
         {
-            if (IsAvailableForCombat)
+            if (!ShipMenus.IsPaused && IsAvailableForCombat)
                 meter.Tick(Time.timeAsDouble, Time.deltaTime, guard.IsPressed(), recoveryDelay, recoveryPerSecond);
         }
 

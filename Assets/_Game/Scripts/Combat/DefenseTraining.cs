@@ -17,7 +17,7 @@ namespace Game.Combat
         private void Update()
         {
             var keyboard = Keyboard.current;
-            if (keyboard == null || !player.IsAvailableForCombat)
+            if (ShipMenus.IsPaused || keyboard == null || !player.IsAvailableForCombat)
                 return;
             if (keyboard.f6Key.wasPressedThisFrame)
                 player.ReceiveMelee(damage, MeleeKind.Punch, shooter.transform.position);

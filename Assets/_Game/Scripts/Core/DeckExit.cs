@@ -38,6 +38,8 @@ namespace Game
 
         private void Update()
         {
+            if (ShipMenus.IsPaused)
+                return;
             bool open = IsOpen;
             if (open && !wasOpen)
                 ShipAudio.Play(ShipCue.ExitOpen, this);

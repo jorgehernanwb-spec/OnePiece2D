@@ -55,10 +55,10 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void BuildContainsOnlyThePlayableDecksInForwardOrder()
+        public void BuildStartsWithMainMenuThenPlayableDecksInForwardOrder()
         {
             Assert.That(EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path),
-                Is.EqualTo(new[] { StartDeck, ForwardDeck, CargoDeck, AftDeck, Arena }));
+                Is.EqualTo(new[] { "Assets/_Game/Scenes/ShipMainMenu.unity", StartDeck, ForwardDeck, CargoDeck, AftDeck, Arena }));
             var initial = EditorSceneManager.OpenPreviewScene(StartDeck);
             try
             {

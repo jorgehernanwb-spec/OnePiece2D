@@ -69,6 +69,8 @@ namespace Game.Player
         {
             bool pressed = advanceRequested;
             advanceRequested = false;
+            if (ShipMenus.IsPaused)
+                return;
             if (run.IsLoading || run.State.Phase != RunPhase.Playing
                 || (arenaBoss != null && arenaBoss.State == AlvidaBossState.Defeated))
             {

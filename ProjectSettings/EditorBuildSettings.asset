@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Game/Scenes/ShipMainMenu.unity
+    guid: 70f5e087742e4b9bb2cc12e879fe9891
+  - enabled: 1
     path: Assets/_Game/Scenes/PrototypeMovement.unity
     guid: 91ba1915fdc88414a9f315fdfc0bebff
   - enabled: 1

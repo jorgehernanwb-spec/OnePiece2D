@@ -13,8 +13,8 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator PrototypeLoadsWithAnActiveOrthographicMainCamera()
         {
-            Assert.That(SceneUtility.GetBuildIndexByScenePath(ScenePath), Is.EqualTo(0),
-                "Enable PrototypeMovement as the first scene in the development build.");
+            Assert.That(SceneUtility.GetBuildIndexByScenePath(ScenePath), Is.EqualTo(1),
+                "Enable PrototypeMovement immediately after the main menu in the build.");
 
             var load = SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Single);
             Assert.That(load, Is.Not.Null);

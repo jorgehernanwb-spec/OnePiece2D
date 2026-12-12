@@ -50,6 +50,13 @@ namespace Game.Audio
         private float effectsVolume = 1f;
         private bool muted;
 
+        private const string Preference = "ShipAudio.";
+        public static ShipAudio Instance => instance;
+        public float MasterVolume => master;
+        public float MusicVolume => musicVolume;
+        public float EffectsVolume => effectsVolume;
+        public bool Muted => muted;
+
         internal event Action<ShipCue> CuePlayed;
         internal AudioSource CurrentMusic => music;
         internal AudioClip CurrentAmbience => pendingAmbience;
@@ -62,6 +69,13 @@ namespace Game.Audio
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void EnterStartupScene()
+        {
+            if (instance == null)
+                OnSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
+        }
+
         internal static bool IsDeckScene(string name) =>
             name is "PrototypeMovement" or "PrototypeForwardDeck" or "PrototypeCargoDeck" or "PrototypeAftDeck";
 
@@ -71,7 +85,7 @@ namespace Game.Audio
                 return;
 
             bool arena = loaded.name == "AlvidaArena";
-            if (!arena && !IsDeckScene(loaded.name))
+            if (!arena && !IsDeckScene(loaded.name) && loaded.name != ShipMenus.MainScene)
             {
                 if (instance != null)
                     instance.Leave();
@@ -83,7 +97,15 @@ namespace Game.Audio
                 instance = new GameObject("Ship Audio").AddComponent<ShipAudio>();
                 DontDestroyOnLoad(instance.gameObject);
             }
-            instance.Enter(loaded, arena);
+            if (loaded.name == ShipMenus.MainScene)
+            {
+                instance.Leave();
+                instance.scene = loaded;
+                instance.SetMusic(Resources.Load<AudioClip>(ClipPath + "Adventure"));
+                instance.pendingAmbience = Resources.Load<AudioClip>(ClipPath + "OpenDeck");
+            }
+            else
+                instance.Enter(loaded, arena);
         }
 
         private void Awake()
@@ -93,6 +115,11 @@ namespace Game.Audio
             ambience = CreateSource(loop: true);
             effects = CreateSource(loop: false);
             ui = CreateSource(loop: false);
+            master = Mathf.Clamp01(PlayerPrefs.GetFloat(Preference + "Master", 1f));
+            musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(Preference + "Music", 1f));
+            effectsVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(Preference + "Effects", 1f));
+            muted = PlayerPrefs.GetInt(Preference + "Muted", 0) != 0;
+            ApplyMix();
             foreach (ShipCue cue in Enum.GetValues(typeof(ShipCue)))
                 cues.Add(cue, Resources.Load<AudioClip>(ClipPath + cue));
         }
@@ -201,11 +228,11 @@ namespace Game.Audio
 
         private void Update()
         {
-            if (run == null)
+            if (!scene.IsValid())
                 return;
 
             float dt = Time.unscaledDeltaTime;
-            if (!gameOver && run.State.Phase == RunPhase.GameOver)
+            if (run != null && !gameOver && run.State.Phase == RunPhase.GameOver)
             {
                 gameOver = true;
                 effects.Stop();
@@ -242,6 +269,9 @@ namespace Game.Audio
             }
             ApplyMix();
 
+            if (run == null || ShipMenus.IsPaused)
+                return;
+
             if (finished || run.IsLoading || run.State.Phase != RunPhase.Playing || !motor.IsWalking
                 || Mathf.Abs(controls.Horizontal) < 0.01f)
             {
@@ -264,14 +294,31 @@ namespace Game.Audio
             effectsVolume = Mathf.Clamp01(effectsGain);
             muted = silence;
             ApplyMix();
+            PlayerPrefs.SetFloat(Preference + "Master", master);
+            PlayerPrefs.SetFloat(Preference + "Music", musicVolume);
+            PlayerPrefs.SetFloat(Preference + "Effects", effectsVolume);
+            PlayerPrefs.SetInt(Preference + "Muted", muted ? 1 : 0);
+            PlayerPrefs.Save();
         }
+
+        internal void SetPaused(bool paused)
+        {
+            if (paused)
+                effects.Pause();
+            else
+                effects.UnPause();
+            ApplyMix();
+        }
+
+        internal void PlayMenuClick() => PlayCue(ShipCue.Dialogue);
 
         private void ApplyMix()
         {
             float gain = muted ? 0f : master;
-            music.volume = gain * musicVolume * MusicGain * musicEnvelope;
-            outgoingMusic.volume = gain * musicVolume * MusicGain * outgoingEnvelope;
-            ambience.volume = gain * AmbienceGain * ambienceEnvelope;
+            float backgroundGain = gain * (ShipMenus.IsPaused ? 0.4f : 1f);
+            music.volume = backgroundGain * musicVolume * MusicGain * musicEnvelope;
+            outgoingMusic.volume = backgroundGain * musicVolume * MusicGain * outgoingEnvelope;
+            ambience.volume = backgroundGain * effectsVolume * AmbienceGain * ambienceEnvelope;
             effects.volume = gain * effectsVolume * EffectsGain;
             ui.volume = gain * effectsVolume * UiGain;
         }

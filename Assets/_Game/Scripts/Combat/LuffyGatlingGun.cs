@@ -116,7 +116,11 @@ namespace Game.Combat
 
         private void OnDestroy() => launch?.Dispose();
 
-        private void QueueLaunch(InputAction.CallbackContext _) => requested = true;
+        private void QueueLaunch(InputAction.CallbackContext _)
+        {
+            if (!ShipMenus.IsPaused)
+                requested = true;
+        }
 
         private void FixedUpdate()
         {
