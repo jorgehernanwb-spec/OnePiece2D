@@ -7,6 +7,9 @@ using Game.Npc;
 using Game.Player;
 using NUnit.Framework;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
@@ -37,6 +40,9 @@ namespace Game.Tests.PlayMode
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode =
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#if UNITY_EDITOR
+            SceneManager.sceneLoaded += ArrangeCombatFixtures;
+#endif
             yield return SceneManager.LoadSceneAsync(ScenePath);
             keyboard = InputSystem.AddDevice<Keyboard>();
             motor = Object.FindAnyObjectByType<LuffyMotor>();
@@ -51,6 +57,9 @@ namespace Game.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator ReleaseKeyboard()
         {
+#if UNITY_EDITOR
+            SceneManager.sceneLoaded -= ArrangeCombatFixtures;
+#endif
             if (keyboard != null)
                 InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInputBehavior;
@@ -58,6 +67,39 @@ namespace Game.Tests.PlayMode
             Application.runInBackground = previousRunInBackground;
             yield return null;
         }
+
+#if UNITY_EDITOR
+        private static void ArrangeCombatFixtures(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.path != ScenePath)
+                return;
+
+            // These component regressions retain the independent brawler and gunner
+            // fixtures. DeckTransitionTests exercises the sequential campaign objective.
+            Object.FindAnyObjectByType<DeckEnemyObjective>().enabled = false;
+            var brawler = SpawnFixture("PirateBrawler", new Vector2(28f, -.12f), "prototype.central-deck.brawler.01");
+            var gunner = SpawnFixture("PirateGunner", new Vector2(-7.8f, -.34f), "prototype.west-deck.gunner.01");
+            var gunnerSettings = new SerializedObject(gunner);
+            gunnerSettings.FindProperty("requireInitialApproach").boolValue = true;
+            gunnerSettings.ApplyModifiedPropertiesWithoutUndo();
+            var encounter = new SerializedObject(Object.FindAnyObjectByType<SwordsmanEncounter>());
+            var members = encounter.FindProperty("members");
+            members.arraySize = 5;
+            members.GetArrayElementAtIndex(3).objectReferenceValue = brawler;
+            members.GetArrayElementAtIndex(4).objectReferenceValue = gunner;
+            encounter.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static EncounterPirate SpawnFixture(string name, Vector2 position, string id)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Game/Prefabs/{name}.prefab");
+            var pirate = Object.Instantiate(prefab, position, Quaternion.identity).GetComponent<EncounterPirate>();
+            var state = new SerializedObject(pirate);
+            state.FindProperty("progressId").stringValue = id;
+            state.ApplyModifiedPropertiesWithoutUndo();
+            return pirate;
+        }
+#endif
 
         [UnityTest]
         public IEnumerator SwordsmanKeepsChasingPastCobyWithOrWithoutTheNpc()

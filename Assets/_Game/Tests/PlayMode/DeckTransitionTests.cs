@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Linq;
 using Game.Combat;
 using Game.Enemies;
 using Game.Items;
@@ -99,7 +100,10 @@ namespace Game.Tests.PlayMode
             Assert.That(pirates, Has.Length.EqualTo(3));
             foreach (var pirate in pirates)
                 Hit(pirate, 999f);
-            yield return Until(() => exit.IsOpen, "The real encounter event did not open the exit.");
+            yield return Until(() => run.Progress.IsWaveComplete(PrototypeEncounterProgress.DeckWave),
+                "The original swordsman wave did not settle.");
+            Assert.That(exit.IsOpen, Is.False, "The initial swordsmen alone must not open the exit.");
+            yield return ClearRemaining(exit);
             var progress = run.Progress;
             var state = run.State;
             Assert.That(progress.IsZoneComplete(PrototypeEncounterProgress.DeckZone), Is.True);
@@ -171,7 +175,7 @@ namespace Game.Tests.PlayMode
             Assert.That(cargoLoads, Is.Zero);
             Press();
             Hit(Find<PirateGunner>(), 999f);
-            yield return Until(() => forwardExit.IsOpen, "Gunner defeat did not open the second exit.");
+            yield return ClearRemaining(forwardExit);
             Assert.That(progress.IsZoneComplete("prototype.forward-deck"), Is.True);
             Assert.That(landedPowers.TryCommitLaunch(SpecialPower.GatlingGun), Is.True);
             float forwardHealth = landedDefense.Health;
@@ -218,7 +222,7 @@ namespace Game.Tests.PlayMode
             Assert.That(aftLoads, Is.Zero);
             Press();
             Hit(Find<PirateGunner>(), 999f);
-            yield return Until(() => cargoExit.IsOpen, "The cargo objective did not open the third exit.");
+            yield return ClearRemaining(cargoExit);
             Assert.That(progress.IsZoneComplete("prototype.cargo-deck"), Is.True);
             yield return Until(() => cargoPowers.Inspect(SpecialPower.Bazooka).Ready, "Bazooka energy did not recover.");
             Assert.That(cargoPowers.TryCommitLaunch(SpecialPower.Bazooka), Is.True);
@@ -268,7 +272,7 @@ namespace Game.Tests.PlayMode
             Assert.That(arenaLoads, Is.Zero);
             Press();
             Hit(Find<PirateGunner>(), 999f);
-            yield return Until(() => aftExit.IsOpen, "The aft objective did not open the arena exit.");
+            yield return ClearRemaining(aftExit);
             Assert.That(progress.IsZoneComplete("prototype.aft-deck"), Is.True);
             yield return Until(() => aftPowers.Inspect(SpecialPower.Pistol).Ready, "Pistol not ready before arena.");
             Assert.That(aftPowers.TryCommitLaunch(SpecialPower.Pistol), Is.True);
@@ -441,6 +445,26 @@ namespace Game.Tests.PlayMode
             yield return Until(() => story.ActiveId == "swordsmen-warning", "The deck warning did not open.");
             Assert.That(story.LineIndex, Is.Zero);
             Assert.That(story.GetComponentInChildren<Canvas>(), Is.Not.Null);
+        }
+
+        private static IEnumerator ClearRemaining(DeckExit exit)
+        {
+            var objective = exit.GetComponent<DeckEnemyObjective>();
+            Assert.That(exit.IsOpen, Is.False);
+            for (int i = 0; i < objective.RequiredCount && !exit.IsOpen; i++)
+            {
+                yield return Until(() => exit.IsOpen || Object.FindObjectsByType<EncounterPirate>()
+                    .Any(pirate => pirate.CanReceiveDamage), "The next required group did not appear.");
+                if (exit.IsOpen)
+                    break;
+
+                int before = objective.DefeatedCount;
+                foreach (var pirate in Object.FindObjectsByType<EncounterPirate>().Where(pirate => pirate.CanReceiveDamage))
+                    Hit(pirate, 999f);
+                yield return Until(() => objective.DefeatedCount > before, "The group defeat was not registered.");
+            }
+            Assert.That(exit.IsOpen, Is.True);
+            Assert.That(objective.DefeatedCount, Is.EqualTo(objective.RequiredCount));
         }
 
         private void CountDestinationLoads(Scene scene, LoadSceneMode mode)

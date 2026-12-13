@@ -162,7 +162,7 @@ namespace Game.Audio
                 boss.Defeated += OnVictory;
 
             SetMusic(Resources.Load<AudioClip>(ClipPath + (arena ? "Boss" : "Adventure")));
-            pendingAmbience = Resources.Load<AudioClip>(ClipPath + (loaded.name == "PrototypeCargoDeck" ? "Cargo" : "OpenDeck"));
+            pendingAmbience = Resources.Load<AudioClip>(ClipPath + (arena ? "OpenDeck" : "Cargo"));
             stepRemaining = 0f;
         }
 

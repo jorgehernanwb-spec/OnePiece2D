@@ -54,6 +54,40 @@ namespace Game.Tests.EditMode
             }
         }
 
+        [TestCase(StartDeck, 3, 2, 0)]
+        [TestCase(ForwardDeck, 3, 2, 1)]
+        [TestCase(CargoDeck, 3, 2, 1)]
+        [TestCase(AftDeck, 4, 2, 2)]
+        public void RequiredEncounterContainsEveryPirateAndUsesDistinctIds(string path, int swords, int brawlers, int gunners)
+        {
+            var scene = EditorSceneManager.OpenPreviewScene(path);
+            try
+            {
+                var roots = scene.GetRootGameObjects();
+                var pirates = roots.Select(root => root.GetComponent<EncounterPirate>())
+                    .Where(pirate => pirate != null).ToArray();
+                var exit = roots.Select(root => root.GetComponent<DeckExit>()).Single(item => item != null);
+                var data = new SerializedObject(exit.GetComponent<DeckEnemyObjective>());
+                var members = data.FindProperty("members");
+                var stages = data.FindProperty("stageSizes");
+                int first = stages.GetArrayElementAtIndex(0).intValue;
+                Assert.That(pirates.OfType<PirateSwordsman>().Count(), Is.EqualTo(swords));
+                Assert.That(pirates.OfType<PirateBrawler>().Count(), Is.EqualTo(brawlers));
+                Assert.That(pirates.OfType<PirateGunner>().Count(), Is.EqualTo(gunners));
+                Assert.That(pirates.Select(pirate => pirate.ProgressId), Is.Unique);
+                Assert.That(pirates.All(pirate => !string.IsNullOrWhiteSpace(pirate.ProgressId)), Is.True);
+                Assert.That(Enumerable.Range(0, members.arraySize)
+                    .Select(index => members.GetArrayElementAtIndex(index).objectReferenceValue), Is.EquivalentTo(pirates));
+                Assert.That(Enumerable.Range(0, stages.arraySize)
+                    .Sum(index => stages.GetArrayElementAtIndex(index).intValue), Is.EqualTo(pirates.Length));
+                Assert.That(pirates.Count(pirate => pirate.gameObject.activeSelf), Is.EqualTo(first));
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
         [Test]
         public void BuildStartsWithMainMenuThenPlayableDecksInForwardOrder()
         {
@@ -66,7 +100,7 @@ namespace Game.Tests.EditMode
                 var exit = roots.Select(root => root.GetComponent<DeckExit>()).Single(value => value != null);
                 var data = new SerializedObject(exit);
                 Assert.That(data.FindProperty("destination").stringValue, Is.EqualTo(ForwardDeck));
-                Assert.That(data.FindProperty("waveId").stringValue, Is.EqualTo(PrototypeEncounterProgress.DeckWave));
+                Assert.That(data.FindProperty("waveId").stringValue, Is.EqualTo("prototype.initial.interior"));
                 Assert.That(data.FindProperty("run").objectReferenceValue, Is.Not.Null);
                 Assert.That(exit.GetComponent<BoxCollider2D>().isTrigger, Is.True);
             }
@@ -85,7 +119,7 @@ namespace Game.Tests.EditMode
                 var gate = new SerializedObject(exit);
                 var objective = new SerializedObject(exit.GetComponent<DeckEnemyObjective>());
                 Assert.That(gate.FindProperty("destination").stringValue, Is.EqualTo(CargoDeck));
-                Assert.That(objective.FindProperty("enemy").objectReferenceValue, Is.TypeOf<PirateGunner>());
+                Assert.That(objective.FindProperty("members").GetArrayElementAtIndex(0).objectReferenceValue, Is.TypeOf<PirateGunner>());
                 Assert.That(objective.FindProperty("waveId").stringValue, Is.EqualTo(gate.FindProperty("waveId").stringValue));
                 Assert.That(roots.Any(root => root.GetComponent<AlvidaBoss>() != null), Is.False);
             }
@@ -102,7 +136,7 @@ namespace Game.Tests.EditMode
                 var gate = new SerializedObject(exit);
                 var objective = new SerializedObject(exit.GetComponent<DeckEnemyObjective>());
                 Assert.That(gate.FindProperty("destination").stringValue, Is.EqualTo(AftDeck));
-                Assert.That(objective.FindProperty("enemy").objectReferenceValue, Is.TypeOf<PirateGunner>());
+                Assert.That(objective.FindProperty("members").GetArrayElementAtIndex(0).objectReferenceValue, Is.TypeOf<PirateGunner>());
                 Assert.That(objective.FindProperty("waveId").stringValue, Is.EqualTo(gate.FindProperty("waveId").stringValue));
             }
             finally
@@ -118,7 +152,7 @@ namespace Game.Tests.EditMode
                 var exit = roots.Select(root => root.GetComponent<DeckExit>()).Single(value => value != null);
                 Assert.That(new SerializedObject(exit).FindProperty("destination").stringValue, Is.EqualTo(Arena));
                 var objective = new SerializedObject(exit.GetComponent<DeckEnemyObjective>());
-                Assert.That(objective.FindProperty("enemy").objectReferenceValue, Is.TypeOf<PirateGunner>());
+                Assert.That(objective.FindProperty("members").GetArrayElementAtIndex(0).objectReferenceValue, Is.TypeOf<PirateGunner>());
             }
             finally
             {

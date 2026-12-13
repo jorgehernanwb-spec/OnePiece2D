@@ -18,6 +18,7 @@ namespace Game
         [SerializeField] private string lockedMessage = "Derrota a los tres espadachines para abrir la salida";
 
         private SpriteRenderer marker;
+        private DeckEnemyObjective objective;
         private LuffyMotor motor;
         private LuffyCombat combat;
         private Collider2D area;
@@ -29,6 +30,7 @@ namespace Game
         private void Awake()
         {
             marker = GetComponent<SpriteRenderer>();
+            objective = GetComponent<DeckEnemyObjective>();
             area = GetComponent<BoxCollider2D>();
             motor = run.GetComponent<LuffyMotor>();
             combat = run.GetComponent<LuffyCombat>();
@@ -60,6 +62,8 @@ namespace Game
                 return;
             string message = run.IsLoading ? "Pasando al siguiente tramo…"
                 : IsOpen ? "Salida abierta · acércate al paso verde y pulsa E"
+                : objective != null && objective.IsWaitingForReinforcements ? "Refuerzos en camino…"
+                : objective != null ? $"{lockedMessage} ({objective.DefeatedCount}/{objective.RequiredCount})"
                 : lockedMessage;
             GUI.Box(new Rect(16f, Screen.height - 47f, 385f, 32f), message);
         }

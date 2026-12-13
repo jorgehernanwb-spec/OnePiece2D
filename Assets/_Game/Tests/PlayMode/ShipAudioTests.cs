@@ -34,7 +34,7 @@ namespace Game.Tests.PlayMode
                 Assert.That(Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
                 if (path != Arena)
                     Assert.That(sound.CurrentMusic, Is.SameAs(adventure));
-                Assert.That(sound.CurrentAmbience.name, Is.EqualTo(deck == "PrototypeCargoDeck" ? "Cargo" : "OpenDeck"));
+                Assert.That(sound.CurrentAmbience.name, Is.EqualTo(deck == "AlvidaArena" ? "OpenDeck" : "Cargo"));
             }
 
             Assert.That(sound.CurrentMusic.clip.name, Is.EqualTo("Boss"));
