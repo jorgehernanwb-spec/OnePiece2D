@@ -146,7 +146,7 @@ namespace Game.Combat
             if (Phase == GatlingPhase.Impact)
             {
                 Rect area = ImpactArea;
-                hitbox.SampleArea(hit, area.center, area.size, Facing, frontOnly: true);
+                hitbox.SampleArea(hit, area.center, area.size, Facing, HitDelivery.Gatling, frontOnly: true);
             }
         }
 

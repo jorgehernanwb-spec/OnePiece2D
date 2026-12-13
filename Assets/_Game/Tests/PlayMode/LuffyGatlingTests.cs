@@ -6,6 +6,7 @@ using Game.Enemies;
 using Game.Npc;
 using Game.Player;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -181,7 +182,7 @@ namespace Game.Tests.PlayMode
             Assert.That(gatling.ImpactArea.xMax, Is.LessThan(body.position.x));
             yield return Until(() => gatling.Phase == GatlingPhase.Recovery, "Nonlethal damage stopped Gatling.");
             Assert.That(body.position.x, Is.EqualTo(start.x).Within(0.09f));
-            Assert.That(boss.Health, Is.EqualTo(before - 40f));
+            Assert.That(boss.Health, Is.EqualTo(before - 80f));
             Assert.That(target.HitCount, Is.Zero);
             yield return Until(() => gatling.Phase == GatlingPhase.Idle, "Gatling did not recover.");
             yield return Until(() => motor.FacingDirection == 1 && body.linearVelocityX > 0f, "Movement stayed locked.");
@@ -244,7 +245,7 @@ namespace Game.Tests.PlayMode
             exposures.Add(presentation.Exposure);
             Assert.That(exposures, Is.EqualTo(System.Linq.Enumerable.Range(1, 19)));
             Assert.That(sawRelay, Is.True);
-            Assert.That(boss.Health, Is.EqualTo(initialHealth - 40f));
+            Assert.That(boss.Health, Is.EqualTo(initialHealth - 80f));
             yield return Until(() => gatling.Phase == GatlingPhase.Idle, "Gatling did not recover.");
             AssertLayersCleared();
             var animator = gatling.GetComponent<Animator>();
@@ -286,7 +287,7 @@ namespace Game.Tests.PlayMode
                 {
                     Assert.That(time, Is.EqualTo(0.16d + index * 0.10d).Within(0.001d));
                     Assert.That(hitbox.IsActive, Is.False);
-                    Assert.That(boss.Health, Is.EqualTo(initialHealth - 5f * index));
+                    Assert.That(boss.Health, Is.EqualTo(initialHealth - 10f * index));
                     if (index > 0)
                     {
                         var previousArm = Renderer(other + " Arm");
@@ -352,6 +353,65 @@ namespace Game.Tests.PlayMode
             Assert.That(Visual().forceRenderingOff, Is.False);
             foreach (string layer in new[] { "Body", "Left Arm", "Left Fist", "Right Arm", "Right Fist" })
                 Assert.That(Renderer(layer).enabled, Is.False, layer);
+        }
+
+        [UnityTest]
+        public IEnumerator PistolDefeatsFullHealthPiratesOnDirectImpact() => HitFullHealthPirates(Key.L);
+
+        [UnityTest]
+        public IEnumerator GatlingDefeatsFullHealthPiratesWithinEightPunches() => HitFullHealthPirates(Key.I);
+
+        [UnityTest]
+        public IEnumerator BazookaDefeatsMultipleFullHealthPiratesInOneArea() => HitFullHealthPirates(Key.U);
+
+        private IEnumerator HitFullHealthPirates(Key key)
+        {
+            LuffyBazooka bazooka = null;
+            if (key != Key.L)
+                Assert.That(powers.TryCommitLaunch(SpecialPower.Pistol), Is.True);
+            if (key == Key.U)
+            {
+                // The Gatling preview predates Bazooka. Mount the same gameplay component used in the campaign.
+                bazooka = body.gameObject.AddComponent<LuffyBazooka>();
+                Assert.That(powers.TryCommitLaunch(SpecialPower.GatlingGun), Is.True);
+                yield return Until(() => powers.Inspect(SpecialPower.Bazooka).Ready, "Bazooka did not charge.");
+            }
+
+            var sword = SpawnPirate("PirateSwordsman", 1.42f, 85f);
+            var brawler = SpawnPirate("PirateBrawler", 1.60f, 320f);
+            var gunner = SpawnPirate("PirateGunner", 1.74f, 100f);
+            var outside = SpawnPirate("PirateSwordsman", -0.8f, 85f);
+
+            Press(key);
+            if (bazooka != null)
+                yield return Until(() => bazooka.Phase != BazookaPhase.Idle, "Bazooka did not launch.");
+            yield return Until(() => brawler.Health < 320f, "The special did not reach the brawler.");
+            if (key == Key.I)
+            {
+                Assert.That(gatling.PunchCount, Is.EqualTo(8));
+                Assert.That(brawler.Health, Is.EqualTo(280f));
+                yield return Until(() => gatling.Phase == GatlingPhase.Idle, "Gatling did not finish.");
+            }
+
+            Assert.That(sword.Health, Is.Zero);
+            Assert.That(brawler.Health, Is.Zero);
+            Assert.That(gunner.Health, Is.Zero);
+            Assert.That(outside.Health, Is.EqualTo(85f));
+        }
+
+        private EncounterPirate SpawnPirate(string prefabName, float offset, float maximumHealth)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Game/Prefabs/{prefabName}.prefab");
+            var position = body.position + Vector2.right * offset;
+            var pirate = Object.Instantiate(prefab, position, Quaternion.identity).GetComponent<EncounterPirate>();
+            var hull = pirate.GetComponent<BoxCollider2D>();
+            pirate.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+            foreach (var other in Object.FindObjectsByType<EncounterPirate>())
+                if (other != pirate)
+                    Physics2D.IgnoreCollision(hull, other.GetComponent<BoxCollider2D>());
+            Physics2D.IgnoreCollision(hull, body.GetComponent<BoxCollider2D>());
+            Assert.That(pirate.Health, Is.EqualTo(maximumHealth));
+            return pirate;
         }
 
         private IEnumerator UnlockGatling()

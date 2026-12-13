@@ -12,6 +12,8 @@ namespace Game.Enemies
         [SerializeField] private PrototypeRun run;
         [SerializeField] private string waveId;
         [SerializeField] private string zoneId;
+        [SerializeField] private Transform reinforcementThreshold;
+        [SerializeField] private SwordsmanEncounter reinforcementEncounter;
 
         private Action<Vector2>[] listeners;
         private bool[] settled;
@@ -59,24 +61,28 @@ namespace Game.Enemies
 
         private void Update()
         {
-            if (!pending || Time.timeAsDouble < activateAt || ShipMenus.IsPaused || run.State.Phase != RunPhase.Playing)
+            if (!pending || Time.timeAsDouble < activateAt || ShipMenus.IsPaused || run.State.Phase != RunPhase.Playing
+                || (reinforcementThreshold != null && run.transform.position.x < reinforcementThreshold.position.x))
                 return;
 
             pending = false;
             for (int i = first; i < first + remaining; i++)
                 members[i].gameObject.SetActive(true);
+            if (reinforcementEncounter != null)
+                reinforcementEncounter.gameObject.SetActive(true);
         }
 
         private void ResetSurvivors()
         {
-            if (pending || stageSizes[stage] > 1 || run.State.Phase != RunPhase.Respawning)
+            if (pending || run.State.Phase != RunPhase.Respawning)
                 return;
 
-            // The original coordinated sword wave already resets with its encounter.
+            // Coordinated swordsmen reset through their encounter.
             for (int i = first; i < first + stageSizes[stage]; i++)
             {
                 var member = members[i];
-                if (member != null && member.isActiveAndEnabled && !settled[i])
+                if (member != null && member.isActiveAndEnabled && !settled[i]
+                    && (member is not PirateSwordsman || stageSizes[stage] == 1))
                     member.ReturnToEncounterStart();
             }
         }
@@ -104,7 +110,7 @@ namespace Game.Enemies
             first = defeated;
             remaining = stageSizes[++stage];
             pending = true;
-            activateAt = Time.timeAsDouble + ReinforcementDelay;
+            activateAt = Time.timeAsDouble + (reinforcementThreshold == null ? ReinforcementDelay : 0d);
         }
     }
 }

@@ -30,6 +30,7 @@ namespace Game.Tests.PlayMode
         private AlvidaBoss boss;
         private TrainingTarget target;
         private Keyboard keyboard;
+        private int previousCaptureFramerate;
         private bool previousRunInBackground;
         private InputSettings.BackgroundBehavior previousFocus;
         private InputSettings.EditorInputBehaviorInPlayMode previousRouting;
@@ -37,6 +38,7 @@ namespace Game.Tests.PlayMode
         [UnitySetUp]
         public IEnumerator LoadPreview()
         {
+            previousCaptureFramerate = Time.captureFramerate;
             previousRunInBackground = Application.runInBackground;
             previousFocus = InputSystem.settings.backgroundBehavior;
             previousRouting = InputSystem.settings.editorInputBehaviorInPlayMode;
@@ -67,6 +69,7 @@ namespace Game.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator RestoreInput()
         {
+            Time.captureFramerate = previousCaptureFramerate;
             if (keyboard != null)
                 InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = previousFocus;
@@ -295,6 +298,8 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ElevenExposuresStayAttachedAndHitHealthyAlvidaOnlyOnce()
         {
+            // Sample each rendered pose even when the batch runner is under load.
+            Time.captureFramerate = 100;
             yield return PlayPistol();
             yield return PlayGatling();
             yield return Turn(-1);
@@ -335,7 +340,7 @@ namespace Game.Tests.PlayMode
             }
             Assert.That(exposures, Is.EqualTo(System.Linq.Enumerable.Range(1, 11)));
             Assert.That(sampledPeak, Is.True);
-            Assert.That(boss.Health, Is.EqualTo(initialHealth - 65f));
+            Assert.That(boss.Health, Is.EqualTo(initialHealth - 120f));
             Assert.That(boss.State, Is.EqualTo(AlvidaBossState.Phase1));
             Assert.That(defeats, Is.Zero);
             double start = phases[BazookaPhase.Preparation];

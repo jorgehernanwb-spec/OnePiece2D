@@ -163,7 +163,7 @@ namespace Game.Tests.PlayMode
             Assert.That(pistol.ImpactArea.xMax, Is.LessThan(body.position.x));
             Assert.That(body.position.x, Is.EqualTo(start.x).Within(0.09f));
             Assert.That(motor.IsGrounded, Is.True);
-            Assert.That(boss.Health, Is.EqualTo(728f));
+            Assert.That(boss.Health, Is.EqualTo(700f));
             Assert.That(target.HitCount, Is.Zero);
             yield return Until(() => pistol.Phase == PistolPhase.Idle, "Pistol did not recover.");
             yield return Until(() => motor.FacingDirection == 1 && body.linearVelocityX > 0f,

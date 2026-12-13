@@ -14,6 +14,7 @@ namespace Game.Player
         {
             public string id;
             public float minimumX;
+            public bool approachFromRight;
             public string requiredWave;
             public Line[] lines;
         }
@@ -84,7 +85,9 @@ namespace Game.Player
                 for (int index = 0; index < beats.Length; index++)
                 {
                     var beat = beats[index];
-                    if (transform.position.x < beat.minimumX || run.Progress.IsConversationComplete(beat.id)
+                    bool reached = beat.approachFromRight ? transform.position.x <= beat.minimumX
+                        : transform.position.x >= beat.minimumX;
+                    if (!reached || run.Progress.IsConversationComplete(beat.id)
                         || (!string.IsNullOrEmpty(beat.requiredWave) && !run.Progress.IsWaveComplete(beat.requiredWave)))
                         continue;
 

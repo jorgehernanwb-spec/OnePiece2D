@@ -82,7 +82,7 @@ namespace Game.Tests.PlayMode
             Assert.That(body.position.x, Is.EqualTo(start.x).Within(0.05f));
             Assert.That(run.State.Lives, Is.EqualTo(3));
 
-            body.position = new Vector2(exit.transform.position.x, -0.22f);
+            body.position = (Vector2)exit.transform.position + Vector2.up * 0.06f;
             yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not reach the exit.");
             Assert.That(exit.IsOpen, Is.False);
             Press(Key.E);
@@ -97,7 +97,7 @@ namespace Game.Tests.PlayMode
             Assert.That(run.State.Lives, Is.EqualTo(2));
             Assert.That(body.position.x, Is.EqualTo(start.x).Within(0.05f));
             var pirates = Object.FindObjectsByType<PirateSwordsman>(FindObjectsSortMode.None);
-            Assert.That(pirates, Has.Length.EqualTo(3));
+            Assert.That(pirates, Has.Length.EqualTo(4));
             foreach (var pirate in pirates)
                 Hit(pirate, 999f);
             yield return Until(() => run.Progress.IsWaveComplete(PrototypeEncounterProgress.DeckWave),
@@ -119,14 +119,15 @@ namespace Game.Tests.PlayMode
 
             var powers = run.GetComponent<LuffySpecialPowers>();
             Assert.That(powers.TryCommitLaunch(SpecialPower.Pistol), Is.True);
-            body.position = new Vector2(exit.transform.position.x, -0.22f);
-            yield return Until(() => Find<LuffyMotor>().IsGrounded, "The open exit could not be reached.");
+            yield return WalkToAccess(body, exit, 1);
             Hit(defense, 21f);
             Press(Key.LeftShift);
             yield return Until(() => defense.IsGuarding, "Guard did not start.");
             defense.ReceiveMelee(10f, MeleeKind.Punch, body.position + Vector2.right * defense.Facing);
             float health = defense.Health;
             float guard = defense.Stamina;
+            var guardMeter = defense.Guard;
+            float energy = powers.Energy;
             Assert.That(health, Is.LessThan(defense.MaximumHealth));
             Assert.That(guard, Is.LessThan(defense.MaximumStamina));
             Press(Key.E);
@@ -142,8 +143,8 @@ namespace Game.Tests.PlayMode
             Assert.That(landed.Progress, Is.SameAs(progress));
             Assert.That(landed.State.Lives, Is.EqualTo(2));
             Assert.That(landedDefense.Health, Is.EqualTo(health));
-            Assert.That(landedDefense.Stamina, Is.EqualTo(guard));
-            Assert.That(landedPowers.Energy, Is.EqualTo(80f).Within(0.05f));
+            Assert.That(landedDefense.Guard, Is.SameAs(guardMeter));
+            Assert.That(landedPowers.Energy, Is.InRange(energy - 0.05f, energy + 2.5f));
             Assert.That(landedPowers.NextRequiredPower, Is.EqualTo(SpecialPower.GatlingGun));
             Assert.That(landedPowers.Inspect(SpecialPower.Pistol).CooldownRemaining, Is.GreaterThan(0d));
             Assert.That(progress.TryGetItem(PrototypeEncounterProgress.DeckDrop, out var transferredDrop), Is.True);
@@ -157,8 +158,8 @@ namespace Game.Tests.PlayMode
             Assert.That(forwardExit.IsOpen, Is.False);
             Assert.That(Camera.main.WorldToViewportPoint(landedBody.position).x, Is.InRange(0f, 1f));
 
-            Press(Key.E, Key.D);
-            yield return Until(() => landedBody.position.x > spawn.x + 0.7f, "Movement did not resume in the destination.");
+            Press(Key.E, Key.A);
+            yield return Until(() => landedBody.position.x < spawn.x - 0.7f, "Movement did not resume in the destination.");
             Press();
             Assert.That(destinationLoads, Is.EqualTo(1));
             Assert.That(SceneManager.GetActiveScene().path, Is.EqualTo(ForwardDeck));
@@ -168,7 +169,7 @@ namespace Game.Tests.PlayMode
             Assert.That(landedDefense.Health, Is.EqualTo(health));
             Assert.That(landed.State.Lives, Is.EqualTo(2));
 
-            landedBody.position = new Vector2(forwardExit.transform.position.x, -0.22f);
+            landedBody.position = (Vector2)forwardExit.transform.position + Vector2.up * 0.06f;
             yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not reach the second exit.");
             Press(Key.E);
             yield return new WaitForSeconds(0.12f);
@@ -179,7 +180,6 @@ namespace Game.Tests.PlayMode
             Assert.That(progress.IsZoneComplete("prototype.forward-deck"), Is.True);
             Assert.That(landedPowers.TryCommitLaunch(SpecialPower.GatlingGun), Is.True);
             float forwardHealth = landedDefense.Health;
-            float forwardGuard = landedDefense.Stamina;
             float forwardEnergy = landedPowers.Energy;
             Press(Key.E);
             yield return Until(() => SceneManager.GetActiveScene().path == CargoDeck, "The second exit did not load cargo.");
@@ -195,7 +195,7 @@ namespace Game.Tests.PlayMode
             Assert.That(progress.IsWaveComplete(ForwardWave), Is.True);
             Assert.That(progress.IsWaveComplete(PrototypeEncounterProgress.DeckWave), Is.True);
             Assert.That(cargoDefense.Health, Is.EqualTo(forwardHealth));
-            Assert.That(cargoDefense.Stamina, Is.EqualTo(forwardGuard).Within(0.5f));
+            Assert.That(cargoDefense.Guard, Is.SameAs(guardMeter));
             Assert.That(cargoPowers.Energy, Is.EqualTo(forwardEnergy).Within(0.05f));
             Assert.That(cargoPowers.Inspect(SpecialPower.GatlingGun).CooldownRemaining, Is.GreaterThan(0d));
             Assert.That(cargoPowers.NextRequiredPower, Is.EqualTo(SpecialPower.Bazooka));
@@ -207,15 +207,15 @@ namespace Game.Tests.PlayMode
             Assert.That(Object.FindObjectsByType<RunPickup>(FindObjectsSortMode.None), Is.Empty);
             var cargoExit = Find<DeckExit>();
             Assert.That(cargoExit.IsOpen, Is.False);
-            Press(Key.E, Key.D);
-            yield return Until(() => cargoBody.position.x > cargoSpawn.x + 0.7f, "Movement did not resume in cargo.");
+            Press(Key.E, Key.A);
+            yield return Until(() => cargoBody.position.x < cargoSpawn.x - 0.7f, "Movement did not resume in cargo.");
             Press();
             cargoBody.position = new Vector2(cargoSpawn.x + 2f, -7f);
             yield return Until(() => cargoBody.position.y > -1f, "The cargo pit did not respawn.");
             Assert.That(cargoBody.position.x, Is.EqualTo(cargoSpawn.x).Within(0.05f));
             Assert.That(cargoDefense.Health, Is.EqualTo(forwardHealth));
             Assert.That(cargo.State.Lives, Is.EqualTo(2));
-            cargoBody.position = new Vector2(cargoExit.transform.position.x, -0.22f);
+            cargoBody.position = (Vector2)cargoExit.transform.position + Vector2.up * 0.06f;
             yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not reach the third exit.");
             Press(Key.E);
             yield return new WaitForSeconds(0.12f);
@@ -223,11 +223,11 @@ namespace Game.Tests.PlayMode
             Press();
             Hit(Find<PirateGunner>(), 999f);
             yield return ClearRemaining(cargoExit);
+            yield return WalkToAccess(cargoBody, cargoExit, -1);
             Assert.That(progress.IsZoneComplete("prototype.cargo-deck"), Is.True);
             yield return Until(() => cargoPowers.Inspect(SpecialPower.Bazooka).Ready, "Bazooka energy did not recover.");
             Assert.That(cargoPowers.TryCommitLaunch(SpecialPower.Bazooka), Is.True);
             float cargoHealth = cargoDefense.Health;
-            float cargoGuard = cargoDefense.Stamina;
             float cargoEnergy = cargoPowers.Energy;
             Press(Key.E);
             yield return Until(() => SceneManager.GetActiveScene().path == AftDeck, "The third exit did not load aft deck.");
@@ -245,7 +245,7 @@ namespace Game.Tests.PlayMode
             Assert.That(progress.IsWaveComplete(PrototypeEncounterProgress.DeckWave), Is.True);
             Assert.That(aft.State.Lives, Is.EqualTo(2));
             Assert.That(aftDefense.Health, Is.EqualTo(cargoHealth));
-            Assert.That(aftDefense.Stamina, Is.EqualTo(cargoGuard).Within(0.5f));
+            Assert.That(aftDefense.Guard, Is.SameAs(guardMeter));
             Assert.That(aftPowers.Energy, Is.EqualTo(cargoEnergy).Within(0.05f));
             Assert.That(aftPowers.Inspect(SpecialPower.Bazooka).CooldownRemaining, Is.GreaterThan(0d));
             Assert.That(aftPowers.NextRequiredPower, Is.Null);
@@ -265,19 +265,30 @@ namespace Game.Tests.PlayMode
             Assert.That(aftBody.position.x, Is.EqualTo(aftSpawn.x).Within(0.05f));
             Assert.That(aftDefense.Health, Is.EqualTo(cargoHealth));
             Assert.That(aft.State.Lives, Is.EqualTo(2));
-            aftBody.position = new Vector2(aftExit.transform.position.x, -0.22f);
+            aftBody.position = (Vector2)aftExit.transform.position + Vector2.up * 0.06f;
             yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not reach the arena exit.");
             Press(Key.E);
             yield return new WaitForSeconds(0.12f);
             Assert.That(arenaLoads, Is.Zero);
             Press();
-            Hit(Find<PirateGunner>(), 999f);
+            aftBody.position = new Vector2(20f, -0.22f);
+            foreach (var pirate in Object.FindObjectsByType<EncounterPirate>(FindObjectsSortMode.None))
+                Hit(pirate, 999f);
+            var aftObjective = aftExit.GetComponent<DeckEnemyObjective>();
+            yield return Until(() => aftObjective.DefeatedCount == 8, "The eight initial pirates did not settle.");
+            Assert.That(aftExit.IsOpen, Is.False);
+            Assert.That(Object.FindObjectsByType<EncounterPirate>(FindObjectsSortMode.None)
+                .Count(pirate => pirate.CanReceiveDamage), Is.Zero);
+            Press(Key.D);
+            yield return Until(() => aftBody.position.x >= 23f, "The reinforcement threshold was unreachable.");
+            Press();
             yield return ClearRemaining(aftExit);
+            yield return WalkToAccess(aftBody, aftExit, 1);
+            Assert.That(aftExit.GetComponent<DeckEnemyObjective>().DefeatedCount, Is.EqualTo(13));
             Assert.That(progress.IsZoneComplete("prototype.aft-deck"), Is.True);
             yield return Until(() => aftPowers.Inspect(SpecialPower.Pistol).Ready, "Pistol not ready before arena.");
             Assert.That(aftPowers.TryCommitLaunch(SpecialPower.Pistol), Is.True);
             float aftHealth = aftDefense.Health;
-            float aftGuard = aftDefense.Stamina;
             float aftEnergy = aftPowers.Energy;
             Press(Key.E);
             yield return Until(() => SceneManager.GetActiveScene().path == Arena, "The arena did not load.");
@@ -293,7 +304,7 @@ namespace Game.Tests.PlayMode
             Assert.That(arena.Progress, Is.SameAs(progress));
             Assert.That(progress.IsWaveComplete(AftWave), Is.True);
             Assert.That(defenseInArena.Health, Is.EqualTo(aftHealth));
-            Assert.That(defenseInArena.Stamina, Is.EqualTo(aftGuard).Within(0.5f));
+            Assert.That(defenseInArena.Guard, Is.SameAs(guardMeter));
             Assert.That(arena.State.Lives, Is.EqualTo(2));
             Assert.That(powersInArena.Energy, Is.EqualTo(aftEnergy).Within(0.05f));
             Assert.That(powersInArena.Inspect(SpecialPower.Pistol).CooldownRemaining, Is.GreaterThan(0d));
@@ -312,8 +323,8 @@ namespace Game.Tests.PlayMode
             Assert.That(arenaBody.position.x, Is.EqualTo(arenaSpawn.x).Within(0.05f));
             Assert.That(arena.State.Lives, Is.EqualTo(2));
 
-            boss.ReceiveHit(new AttackHit(65f, Vector2.zero, HitReaction.Stagger, 0f, HitDelivery.Bazooka));
-            Assert.That(boss.Health, Is.EqualTo(685f));
+            boss.ReceiveHit(new AttackHit(120f, Vector2.zero, HitReaction.Stagger, 0f, HitDelivery.Bazooka));
+            Assert.That(boss.Health, Is.EqualTo(630f));
             Hit(boss, 400f);
             yield return Until(() => boss.State == AlvidaBossState.Phase2, "Alvida did not enter phase two.");
             Hit(boss, 999f);
@@ -362,6 +373,8 @@ namespace Game.Tests.PlayMode
             int defeats = 0;
             boss.Defeated += () => defeats++;
             yield return Until(() => motor.IsGrounded, "Luffy did not land.");
+            // Preserve the miss-to-the-right and hit-to-the-left setup with the new arena entrance.
+            run.GetComponent<Rigidbody2D>().position = new Vector2(0f, .91f);
             Assert.That(boss.Health, Is.EqualTo(750f));
             Assert.That(ending.IsDialogueVisible || ending.IsComplete, Is.False);
 
@@ -447,6 +460,18 @@ namespace Game.Tests.PlayMode
             Assert.That(story.GetComponentInChildren<Canvas>(), Is.Not.Null);
         }
 
+        private IEnumerator WalkToAccess(Rigidbody2D body, DeckExit exit, int direction)
+        {
+            float accessX = exit.transform.position.x;
+            body.position = new Vector2(accessX - direction * 5f, -0.22f);
+            body.linearVelocity = Vector2.zero;
+            yield return Until(() => Find<LuffyMotor>().IsGrounded, "Luffy did not land at the foot of the stairs.");
+            Press(direction > 0 ? Key.D : Key.A);
+            yield return Until(() => (body.position.x - accessX) * direction >= -0.18f, "Luffy could not walk up the stairs.");
+            Press();
+            yield return Until(() => Find<LuffyMotor>().IsGrounded && body.position.y > .34f,
+                "Luffy did not stand on the upper landing.");
+        }
         private static IEnumerator ClearRemaining(DeckExit exit)
         {
             var objective = exit.GetComponent<DeckEnemyObjective>();

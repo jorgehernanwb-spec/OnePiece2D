@@ -60,12 +60,23 @@ namespace Game.Combat
                     && hitTargets.Add(receiver))
                 {
                     float previous = ImpactValue(receiver);
-                    receiver.ReceiveHit(definition.CreateHit(facing, delivery, origin));
+                    receiver.ReceiveHit(definition.CreateHit(facing, delivery, origin, SpecialDamage(delivery, receiver)));
                     if (ImpactValue(receiver) < previous)
                         ShipAudio.Play(delivery == HitDelivery.Bazooka ? ShipCue.BazookaHit : ShipCue.Hit, this);
                 }
             }
         }
+
+        private static float? SpecialDamage(HitDelivery delivery, DamageReceiver receiver) => (delivery, receiver) switch
+        {
+            // The toughest common pirate has 320 HP. Gatling applies its value once per punch.
+            (HitDelivery.Pistol or HitDelivery.Bazooka, EncounterPirate) => 320f,
+            (HitDelivery.Gatling, EncounterPirate) => 40f,
+            (HitDelivery.Pistol, AlvidaBoss) => 50f,
+            (HitDelivery.Gatling, AlvidaBoss) => 10f,
+            (HitDelivery.Bazooka, AlvidaBoss) => 120f,
+            _ => null
+        };
 
         private static float ImpactValue(DamageReceiver receiver) => receiver switch
         {

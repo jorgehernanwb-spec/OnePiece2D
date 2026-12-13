@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Game.Combat
 {
     public enum AttackKind { PunchA, PunchB, Kick, Sweep, AirKick, CrouchPunch, CrouchKick }
-    public enum HitDelivery { Standard, Sword, ElasticAirKick, PiratePunch, Bazooka }
+    public enum HitDelivery { Standard, Sword, ElasticAirKick, PiratePunch, Bazooka, Pistol, Gatling }
     public enum HitReaction { Stagger, Knockback, Knockdown }
 
     public readonly struct AttackHit
@@ -57,7 +57,7 @@ namespace Game.Combat
 
         public bool IsImpact(float progress) => progress >= impactStart && progress < impactEnd;
 
-        public AttackHit CreateHit(int facing, HitDelivery delivery, Vector2 sourcePosition) =>
-            new(damage, new Vector2(push.x * facing, push.y), reaction, reactionDuration, delivery, sourcePosition);
+        public AttackHit CreateHit(int facing, HitDelivery delivery, Vector2 sourcePosition, float? damageOverride = null) =>
+            new(damageOverride ?? damage, new Vector2(push.x * facing, push.y), reaction, reactionDuration, delivery, sourcePosition);
     }
 }

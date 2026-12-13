@@ -390,10 +390,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 7351678560412859702, guid: 348451ae110d74a4f8a2499eef18919c, type: 3}
-      propertyPath: alignCampaignSprites
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 126979773396946741, guid: 348451ae110d74a4f8a2499eef18919c, type: 3}
       propertyPath: m_Name
       value: Alvida
@@ -405,6 +401,10 @@ PrefabInstance:
     - target: {fileID: 6509881636782483241, guid: 348451ae110d74a4f8a2499eef18919c, type: 3}
       propertyPath: arenaX.y
       value: 5.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7351678560412859702, guid: 348451ae110d74a4f8a2499eef18919c, type: 3}
+      propertyPath: alignCampaignSprites
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8553137032086600859, guid: 348451ae110d74a4f8a2499eef18919c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -551,177 +551,6 @@ MonoBehaviour:
   arenaCamera: {fileID: 1698152939}
   cobyVisual: {fileID: 2013362702}
   victoryDeck: {fileID: 1290556266}
---- !u!1 &1290556265
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1290556267}
-  - component: {fileID: 1290556266}
-  m_Layer: 0
-  m_Name: Main deck
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!61 &1290556266
-BoxCollider2D:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1290556265}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Density: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_IsTrigger: 0
-  m_UsedByEffector: 0
-  m_CompositeOperation: 0
-  m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
-    oldSize: {x: 0, y: 0}
-    newSize: {x: 0, y: 0}
-    adaptiveTilingThreshold: 0
-    drawMode: 0
-    adaptiveTiling: 0
-  m_AutoTiling: 0
-  m_Size: {x: 8, y: 0.6}
-  m_EdgeRadius: 0
---- !u!4 &1290556267
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1290556265}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1, y: -0.3, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 395305872}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1698152938
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1698152940}
-  - component: {fileID: 1698152939}
-  - component: {fileID: 1698152941}
-  m_Layer: 0
-  m_Name: Main Camera
-  m_TagString: MainCamera
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!81 &1698152941
-AudioListener:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1698152938}
-  m_Enabled: 1
---- !u!20 &1698152939
-Camera:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1698152938}
-  m_Enabled: 1
-  serializedVersion: 2
-  m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.18, g: 0.22, b: 0.28, a: 1}
-  m_projectionMatrixMode: 1
-  m_GateFitMode: 2
-  m_FOVAxisMode: 0
-  m_Iso: 200
-  m_ShutterSpeed: 0.005
-  m_Aperture: 16
-  m_FocusDistance: 10
-  m_FocalLength: 50
-  m_BladeCount: 5
-  m_Curvature: {x: 2, y: 11}
-  m_BarrelClipping: 0.25
-  m_Anamorphism: 0
-  m_SensorSize: {x: 36, y: 24}
-  m_LensShift: {x: 0, y: 0}
-  m_NormalizedViewPortRect:
-    serializedVersion: 2
-    x: 0
-    y: 0
-    width: 1
-    height: 1
-  near clip plane: 0.3
-  far clip plane: 1000
-  field of view: 60
-  orthographic: 1
-  orthographic size: 3.65
-  m_Depth: 0
-  m_CullingMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_RenderingPath: -1
-  m_TargetTexture: {fileID: 0}
-  m_TargetDisplay: 0
-  m_TargetEye: 3
-  m_HDR: 1
-  m_AllowMSAA: 1
-  m_AllowDynamicResolution: 0
-  m_ForceIntoRT: 0
-  m_OcclusionCulling: 1
-  m_StereoConvergence: 10
-  m_StereoSeparation: 0.022
---- !u!4 &1698152940
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1698152938}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1, y: 0.7, z: -10}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1060378023
 GameObject:
   m_ObjectHideFlags: 0
@@ -800,7 +629,7 @@ Transform:
   m_GameObject: {fileID: 1060378023}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.91, z: 0}
+  m_LocalPosition: {x: -4.15, y: 0.91, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1173,18 +1002,6 @@ MonoBehaviour:
   swordDamageFraction: 0.35
   reflectionVisualDuration: 0.26
   maximumHealth: 100
---- !u!114 &1060378045
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1060378023}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd9b7f740c334ee5a787ca9a25a21b3f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.PrototypeRun
 --- !u!114 &1060378042
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1231,6 +1048,18 @@ MonoBehaviour:
   fadeDuration: 0.3
   revealDuration: 0.3
   finalOpacity: 0.58
+--- !u!114 &1060378045
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060378023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd9b7f740c334ee5a787ca9a25a21b3f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.PrototypeRun
 --- !u!114 &1060378046
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1293,42 +1122,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Enemies.AlvidaFinisherFunding
   boss: {fileID: 647762521}
---- !u!114 &1060378057
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1060378023}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 97fb43e4f06b4fdebe063bf91dafd3a1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Player.LuffyPistolPresentation
-  bodies:
-  - {fileID: 21300000, guid: d016c6b69a20490e909b1e8c0b7d24e8, type: 3}
-  - {fileID: 21300000, guid: f1e751e980c64c2e8b828a3747a5e7ac, type: 3}
-  - {fileID: 21300000, guid: ce7c637a2fe349e2b1e8818fc19132f6, type: 3}
-  - {fileID: 21300000, guid: 61462486e4a443ebba4747128e48c7f4, type: 3}
-  - {fileID: 21300000, guid: 390c570ccef3416583bacb8413e92933, type: 3}
-  - {fileID: 21300000, guid: def0eebe891a46bdb97679436503d445, type: 3}
-  - {fileID: 21300000, guid: 3c611b579a79455c81cded15ab46d062, type: 3}
-  - {fileID: 21300000, guid: 3f5a1efb66bf453b86d9ae8b9beaa130, type: 3}
-  - {fileID: 21300000, guid: 85f517eab1214ab29766b3a4d4df64a8, type: 3}
-  arms:
-  - {fileID: 21300000, guid: 00c3be47b45146019bda1463ccbacba9, type: 3}
-  - {fileID: 21300000, guid: 4e1406e6fd39471cb94ccc8870ab0651, type: 3}
-  - {fileID: 21300000, guid: 83858205f8f14033ab5fe8d61d4d75f8, type: 3}
-  - {fileID: 21300000, guid: b343e942811c4ad3892514e1a3a52178, type: 3}
-  - {fileID: 21300000, guid: 9468068baaea494ea83ccffa2b92eb86, type: 3}
-  - {fileID: 21300000, guid: 9269ad5aa1524b22a88af731b034f5f9, type: 3}
-  fists:
-  - {fileID: 21300000, guid: 79fb029cbaf94de586795597fb2885ef, type: 3}
-  - {fileID: 21300000, guid: 14fb2c1d1639435599ae804cf799d8a5, type: 3}
-  - {fileID: 21300000, guid: dd6afd14744642128f52f86dc5cd7d3b, type: 3}
-  - {fileID: 21300000, guid: b46d37d8013047c0985940f564038aee, type: 3}
-  - {fileID: 21300000, guid: 0735d08d051549cfb0c6043c25b56990, type: 3}
-  - {fileID: 21300000, guid: 63280e3520854ad28a8d6b889f9f538f, type: 3}
 --- !u!114 &1060378051
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1406,6 +1199,130 @@ MonoBehaviour:
     hitHeight: 0.82
     damage: 65
     push: 0.24
+--- !u!114 &1060378057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060378023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97fb43e4f06b4fdebe063bf91dafd3a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.LuffyPistolPresentation
+  bodies:
+  - {fileID: 21300000, guid: d016c6b69a20490e909b1e8c0b7d24e8, type: 3}
+  - {fileID: 21300000, guid: f1e751e980c64c2e8b828a3747a5e7ac, type: 3}
+  - {fileID: 21300000, guid: ce7c637a2fe349e2b1e8818fc19132f6, type: 3}
+  - {fileID: 21300000, guid: 61462486e4a443ebba4747128e48c7f4, type: 3}
+  - {fileID: 21300000, guid: 390c570ccef3416583bacb8413e92933, type: 3}
+  - {fileID: 21300000, guid: def0eebe891a46bdb97679436503d445, type: 3}
+  - {fileID: 21300000, guid: 3c611b579a79455c81cded15ab46d062, type: 3}
+  - {fileID: 21300000, guid: 3f5a1efb66bf453b86d9ae8b9beaa130, type: 3}
+  - {fileID: 21300000, guid: 85f517eab1214ab29766b3a4d4df64a8, type: 3}
+  arms:
+  - {fileID: 21300000, guid: 00c3be47b45146019bda1463ccbacba9, type: 3}
+  - {fileID: 21300000, guid: 4e1406e6fd39471cb94ccc8870ab0651, type: 3}
+  - {fileID: 21300000, guid: 83858205f8f14033ab5fe8d61d4d75f8, type: 3}
+  - {fileID: 21300000, guid: b343e942811c4ad3892514e1a3a52178, type: 3}
+  - {fileID: 21300000, guid: 9468068baaea494ea83ccffa2b92eb86, type: 3}
+  - {fileID: 21300000, guid: 9269ad5aa1524b22a88af731b034f5f9, type: 3}
+  fists:
+  - {fileID: 21300000, guid: 79fb029cbaf94de586795597fb2885ef, type: 3}
+  - {fileID: 21300000, guid: 14fb2c1d1639435599ae804cf799d8a5, type: 3}
+  - {fileID: 21300000, guid: dd6afd14744642128f52f86dc5cd7d3b, type: 3}
+  - {fileID: 21300000, guid: b46d37d8013047c0985940f564038aee, type: 3}
+  - {fileID: 21300000, guid: 0735d08d051549cfb0c6043c25b56990, type: 3}
+  - {fileID: 21300000, guid: 63280e3520854ad28a8d6b889f9f538f, type: 3}
+--- !u!114 &1060378092
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060378023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 581a997180994b1b92389a4fe11eacde, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.LuffyGatlingPresentation
+  preparation: {fileID: 21300000, guid: dbea86f44bbf4a339a8ed679829e9cd4, type: 3}
+  leftLead: {fileID: 21300000, guid: b9af02ea7a574791bbe691ae6f192dc8, type: 3}
+  rightLead: {fileID: 21300000, guid: d6ea6aac484f46558b3a258551bfab5c, type: 3}
+  recovery: {fileID: 21300000, guid: a1f3c5b9dc8a4a5497f0e9186a7d7abb, type: 3}
+  leftArms:
+  - {fileID: 21300000, guid: 8b8da6d5df4c44ceb263738b3a944c83, type: 3}
+  - {fileID: 21300000, guid: 6fd7c82e21b444cfb76c131ad89f2614, type: 3}
+  - {fileID: 21300000, guid: 3c93fe6b1bde4268b9eacaf5cf778720, type: 3}
+  - {fileID: 21300000, guid: 7d29f150c9a148839ca357d7c709fcf8, type: 3}
+  - {fileID: 21300000, guid: 8026432b932e45349c2e240c487060e6, type: 3}
+  - {fileID: 21300000, guid: 36b18a43511840d6ae5f75a41886e132, type: 3}
+  rightArms:
+  - {fileID: 21300000, guid: da2a06fb51c642cb9394119b8085559e, type: 3}
+  - {fileID: 21300000, guid: 322574c4114042c9aa939df593556076, type: 3}
+  - {fileID: 21300000, guid: 3dbd6d5f5c694fee8db9e1262751d004, type: 3}
+  - {fileID: 21300000, guid: 79d70b9bcea641768955144d7841e336, type: 3}
+  - {fileID: 21300000, guid: 968cd86df21e4b1b9321bbb0ab5eab2e, type: 3}
+  - {fileID: 21300000, guid: 92cfb895d301450394ccc3ee81df2829, type: 3}
+  leftFist: {fileID: 21300000, guid: ee1f505b6f4e40e8be7252c471ac7fa7, type: 3}
+  rightFist: {fileID: 21300000, guid: a4650d47a7094b7a91d9198c76c08c05, type: 3}
+--- !u!114 &1060378093
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060378023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a909858d2124f1a9d772451a0ed028c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.LuffyBazookaPresentation
+  bodies:
+  - {fileID: 21300000, guid: 183743824335417ead3f8ad6c63189af, type: 3}
+  - {fileID: 21300000, guid: 8708a9bc5ca540f2b51bc401fb817498, type: 3}
+  - {fileID: 21300000, guid: e5b5a12bebce41dc820dfe6d6aed9f2a, type: 3}
+  - {fileID: 21300000, guid: 43ab8115577d4b579c287f75c26830e4, type: 3}
+  leftArms:
+  - {fileID: 21300000, guid: 802ff20a53f840d09160aee685ad1e49, type: 3}
+  - {fileID: 21300000, guid: fb8081db79914272acc19a623a737372, type: 3}
+  - {fileID: 21300000, guid: 8f9338f71f2747e3b00de8eee394e138, type: 3}
+  - {fileID: 21300000, guid: 11791285bfa644b68b58768da5505e72, type: 3}
+  rightArms:
+  - {fileID: 21300000, guid: b5fc31bb983242578914891cbee3beef, type: 3}
+  - {fileID: 21300000, guid: a7a54ed0f6644eb48588d1c8778af5a3, type: 3}
+  - {fileID: 21300000, guid: 62c74f9aff49492a90c59c0763355966, type: 3}
+  - {fileID: 21300000, guid: 276b630856774326a6af1b086ab31945, type: 3}
+  leftPalms:
+  - {fileID: 21300000, guid: b885d8d0143a4601846f5c745341756f, type: 3}
+  - {fileID: 21300000, guid: 25b28800d9264e8c982218023f66b766, type: 3}
+  rightPalms:
+  - {fileID: 21300000, guid: b48f900fd565434896468024d9e8075d, type: 3}
+  - {fileID: 21300000, guid: 73a44e53aaf04895b2d72a8eafd20c0b, type: 3}
+--- !u!114 &1060378100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1060378023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ba6a1066a6046b79ff48cefab1af8b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Player.DeckStory
+  beats:
+  - id: alvida-intro
+    minimumX: -4.2
+    approachFromRight: 0
+    requiredWave: 
+    lines:
+    - speaker: Alvida
+      text: "\xA1En mi barco, nadie me desaf\xEDa!"
+    - speaker: Luffy
+      text: Entonces te toca conocerme.
+  arenaBoss: {fileID: 647762521}
 --- !u!1 &1084394531
 GameObject:
   m_ObjectHideFlags: 0
@@ -1498,115 +1415,85 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1060378026}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &2013362700
-PrefabInstance:
+--- !u!1 &1290556265
+GameObject:
   m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1290556267}
+  - component: {fileID: 1290556266}
+  m_Layer: 0
+  m_Name: Main deck
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!61 &1290556266
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1290556265}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0, y: 0}
+    oldSize: {x: 0, y: 0}
+    newSize: {x: 0, y: 0}
+    adaptiveTilingThreshold: 0
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 8, y: 0.6}
+  m_EdgeRadius: 0
+--- !u!4 &1290556267
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1290556265}
   serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 102, guid: e86892289f9940f48791d3e16695abe1, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 1.45
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: e86892289f9940f48791d3e16695abe1, type: 3}
---- !u!212 &2013362702 stripped
-SpriteRenderer:
-  m_CorrespondingSourceObject: {fileID: 203, guid: e86892289f9940f48791d3e16695abe1, type: 3}
-  m_PrefabInstance: {fileID: 2013362700}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1060378092
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1060378023}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 581a997180994b1b92389a4fe11eacde, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Player.LuffyGatlingPresentation
-  preparation: {fileID: 21300000, guid: dbea86f44bbf4a339a8ed679829e9cd4, type: 3}
-  leftLead: {fileID: 21300000, guid: b9af02ea7a574791bbe691ae6f192dc8, type: 3}
-  rightLead: {fileID: 21300000, guid: d6ea6aac484f46558b3a258551bfab5c, type: 3}
-  recovery: {fileID: 21300000, guid: a1f3c5b9dc8a4a5497f0e9186a7d7abb, type: 3}
-  leftArms:
-  - {fileID: 21300000, guid: 8b8da6d5df4c44ceb263738b3a944c83, type: 3}
-  - {fileID: 21300000, guid: 6fd7c82e21b444cfb76c131ad89f2614, type: 3}
-  - {fileID: 21300000, guid: 3c93fe6b1bde4268b9eacaf5cf778720, type: 3}
-  - {fileID: 21300000, guid: 7d29f150c9a148839ca357d7c709fcf8, type: 3}
-  - {fileID: 21300000, guid: 8026432b932e45349c2e240c487060e6, type: 3}
-  - {fileID: 21300000, guid: 36b18a43511840d6ae5f75a41886e132, type: 3}
-  rightArms:
-  - {fileID: 21300000, guid: da2a06fb51c642cb9394119b8085559e, type: 3}
-  - {fileID: 21300000, guid: 322574c4114042c9aa939df593556076, type: 3}
-  - {fileID: 21300000, guid: 3dbd6d5f5c694fee8db9e1262751d004, type: 3}
-  - {fileID: 21300000, guid: 79d70b9bcea641768955144d7841e336, type: 3}
-  - {fileID: 21300000, guid: 968cd86df21e4b1b9321bbb0ab5eab2e, type: 3}
-  - {fileID: 21300000, guid: 92cfb895d301450394ccc3ee81df2829, type: 3}
-  leftFist: {fileID: 21300000, guid: ee1f505b6f4e40e8be7252c471ac7fa7, type: 3}
-  rightFist: {fileID: 21300000, guid: a4650d47a7094b7a91d9198c76c08c05, type: 3}
---- !u!114 &1060378093
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1060378023}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9a909858d2124f1a9d772451a0ed028c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Player.LuffyBazookaPresentation
-  bodies:
-  - {fileID: 21300000, guid: 183743824335417ead3f8ad6c63189af, type: 3}
-  - {fileID: 21300000, guid: 8708a9bc5ca540f2b51bc401fb817498, type: 3}
-  - {fileID: 21300000, guid: e5b5a12bebce41dc820dfe6d6aed9f2a, type: 3}
-  - {fileID: 21300000, guid: 43ab8115577d4b579c287f75c26830e4, type: 3}
-  leftArms:
-  - {fileID: 21300000, guid: 802ff20a53f840d09160aee685ad1e49, type: 3}
-  - {fileID: 21300000, guid: fb8081db79914272acc19a623a737372, type: 3}
-  - {fileID: 21300000, guid: 8f9338f71f2747e3b00de8eee394e138, type: 3}
-  - {fileID: 21300000, guid: 11791285bfa644b68b58768da5505e72, type: 3}
-  rightArms:
-  - {fileID: 21300000, guid: b5fc31bb983242578914891cbee3beef, type: 3}
-  - {fileID: 21300000, guid: a7a54ed0f6644eb48588d1c8778af5a3, type: 3}
-  - {fileID: 21300000, guid: 62c74f9aff49492a90c59c0763355966, type: 3}
-  - {fileID: 21300000, guid: 276b630856774326a6af1b086ab31945, type: 3}
-  leftPalms:
-  - {fileID: 21300000, guid: b885d8d0143a4601846f5c745341756f, type: 3}
-  - {fileID: 21300000, guid: 25b28800d9264e8c982218023f66b766, type: 3}
-  rightPalms:
-  - {fileID: 21300000, guid: b48f900fd565434896468024d9e8075d, type: 3}
-  - {fileID: 21300000, guid: 73a44e53aaf04895b2d72a8eafd20c0b, type: 3}
---- !u!114 &1060378100
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1060378023}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6ba6a1066a6046b79ff48cefab1af8b5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Player.DeckStory
-  beats:
-  - id: alvida-intro
-    minimumX: -4.7
-    requiredWave: 
-    lines:
-    - speaker: Alvida
-      text: "\xA1En mi barco, nadie me desaf\xEDa!"
-    - speaker: Luffy
-      text: Entonces te toca conocerme.
-  arenaBoss: {fileID: 647762521}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1, y: -0.3, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 395305872}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1500006355
 GameObject:
   m_ObjectHideFlags: 0
@@ -1699,6 +1586,120 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1698152938
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1698152940}
+  - component: {fileID: 1698152939}
+  - component: {fileID: 1698152941}
+  m_Layer: 0
+  m_Name: Main Camera
+  m_TagString: MainCamera
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!20 &1698152939
+Camera:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1698152938}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0.18, g: 0.22, b: 0.28, a: 1}
+  m_projectionMatrixMode: 1
+  m_GateFitMode: 2
+  m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
+  m_SensorSize: {x: 36, y: 24}
+  m_LensShift: {x: 0, y: 0}
+  m_NormalizedViewPortRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+  near clip plane: 0.3
+  far clip plane: 1000
+  field of view: 60
+  orthographic: 1
+  orthographic size: 3.65
+  m_Depth: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingPath: -1
+  m_TargetTexture: {fileID: 0}
+  m_TargetDisplay: 0
+  m_TargetEye: 3
+  m_HDR: 1
+  m_AllowMSAA: 1
+  m_AllowDynamicResolution: 0
+  m_ForceIntoRT: 0
+  m_OcclusionCulling: 1
+  m_StereoConvergence: 10
+  m_StereoSeparation: 0.022
+--- !u!4 &1698152940
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1698152938}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1, y: 0.7, z: -10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!81 &1698152941
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1698152938}
+  m_Enabled: 1
+--- !u!1001 &2013362700
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 102, guid: e86892289f9940f48791d3e16695abe1, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1.45
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e86892289f9940f48791d3e16695abe1, type: 3}
+--- !u!212 &2013362702 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 203, guid: e86892289f9940f48791d3e16695abe1, type: 3}
+  m_PrefabInstance: {fileID: 2013362700}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
