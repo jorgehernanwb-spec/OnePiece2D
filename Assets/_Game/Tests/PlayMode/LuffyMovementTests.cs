@@ -1894,19 +1894,13 @@ namespace Game.Tests.PlayMode
             Assert.That(freshRun.GetComponent<LuffyDefense>().Health, Is.EqualTo(100f));
             Assert.That(freshRun.GetComponent<LuffyDefense>().Stamina, Is.EqualTo(100f));
             Assert.That(freshEnemy.Health, Is.EqualTo(85f));
-            Assert.That(Object.FindObjectsByType<PirateBrawler>(FindObjectsSortMode.None), Has.Length.EqualTo(2));
-            Assert.That(Brawler().Health, Is.EqualTo(320f));
-            var restoredGunner = Object.FindAnyObjectByType<PirateGunner>();
-            Assert.That(restoredGunner.ProgressId, Does.StartWith("PrototypeMovement."));
-            Assert.That(restoredGunner.Health, Is.EqualTo(100f));
-            Assert.That(Object.FindObjectsByType<PirateGunner>(FindObjectsSortMode.None), Has.Length.EqualTo(2));
-            yield return Until(() => freshRun.Progress.TryGetEnemy(Brawler().ProgressId, out var brawlerRecord)
-                && brawlerRecord.State == EnemySpawnState.Spawned, "The restored brawler was not registered.");
+            Assert.That(Object.FindObjectsByType<PirateBrawler>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(Object.FindObjectsByType<PirateGunner>(FindObjectsSortMode.None), Is.Empty);
             yield return Until(() => freshRun.Progress.TryGetEnemy(enemyId, out var record)
                 && record.State == EnemySpawnState.Spawned, "Restored pirate was not registered.");
             Assert.That(freshRun.Progress.IsWaveComplete(PrototypeEncounterProgress.DeckWave), Is.False);
             Assert.That(freshRun.Progress.TryGetItem(PrototypeEncounterProgress.DeckDrop, out _), Is.False);
-            Assert.That(Swordsmen(), Has.Length.EqualTo(4));
+            Assert.That(Swordsmen(), Has.Length.EqualTo(8));
             Assert.That(Swordsmen().All(pirate => pirate.Health == 85f), Is.True);
         }
 

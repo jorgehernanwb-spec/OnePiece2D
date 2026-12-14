@@ -211,7 +211,7 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!1001 &337072763
+--- !u!1001 &368788319
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -221,15 +221,19 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: progressId
-      value: PrototypeAftDeck.PirateSwordsman.04
+      value: PrototypeAftDeck.PirateSwordsman.03
       objectReference: {fileID: 0}
     - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_Name
       value: PirateSwordsman
       objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 14
+      value: 24
       objectReference: {fileID: 0}
     - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalPosition.y
@@ -272,10 +276,86 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
---- !u!114 &337072764 stripped
+--- !u!114 &368788320 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-  m_PrefabInstance: {fileID: 337072763}
+  m_PrefabInstance: {fileID: 368788319}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fac78c7afe9b4ac09776e3f74daf624e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateSwordsman
+--- !u!1001 &377419424
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: progressId
+      value: PrototypeAftDeck.PirateSwordsman.07
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_Name
+      value: PirateSwordsman
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 30.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.23
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+--- !u!114 &377419425 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+  m_PrefabInstance: {fileID: 377419424}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -361,7 +441,7 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 46, y: 1}
   m_EdgeRadius: 0
---- !u!1001 &445434070
+--- !u!1001 &416325533
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -371,7 +451,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: progressId
-      value: PrototypeAftDeck.PirateSwordsman.05
+      value: PrototypeAftDeck.PirateSwordsman.08
       objectReference: {fileID: 0}
     - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_Name
@@ -383,7 +463,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 26
+      value: 32
       objectReference: {fileID: 0}
     - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalPosition.y
@@ -426,10 +506,10 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
---- !u!114 &445434071 stripped
+--- !u!114 &416325534 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-  m_PrefabInstance: {fileID: 445434070}
+  m_PrefabInstance: {fileID: 416325533}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -437,7 +517,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fac78c7afe9b4ac09776e3f74daf624e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateSwordsman
---- !u!1001 &491789443
+--- !u!1001 &502591029
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -445,55 +525,63 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: progressId
-      value: PrototypeAftDeck.PirateSwordsman.06
+      value: PrototypeAftDeck.PirateGunner.02
       objectReference: {fileID: 0}
-    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: combatZoneOffsets.x
+      value: -6.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: combatZoneOffsets.y
+      value: 6.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: requireInitialApproach
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_Name
-      value: PirateSwordsman
+      value: PirateGunner
       objectReference: {fileID: 0}
-    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 28.2
+      value: 13
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_LocalPosition.y
       value: -0.23
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_LocalPosition.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_LocalRotation.w
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_LocalRotation.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_LocalRotation.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
@@ -501,18 +589,18 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
---- !u!114 &491789444 stripped
+  m_SourcePrefab: {fileID: 100100000, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+--- !u!114 &502591030 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-  m_PrefabInstance: {fileID: 491789443}
+  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+  m_PrefabInstance: {fileID: 502591029}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fac78c7afe9b4ac09776e3f74daf624e, type: 3}
+  m_Script: {fileID: 11500000, guid: a512c75679ea43af9b570e4997ea7d5c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateSwordsman
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateGunner
 --- !u!1 &519420028
 GameObject:
   m_ObjectHideFlags: 0
@@ -676,82 +764,6 @@ MonoBehaviour:
   verticalSmoothTime: 0.5
   defeatZoomScale: 0.72
   defeatZoomSmoothTime: 0.45
---- !u!1001 &595820957
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: progressId
-      value: PrototypeAftDeck.PirateSwordsman.07
-      objectReference: {fileID: 0}
-    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_Name
-      value: PirateSwordsman
-      objectReference: {fileID: 0}
-    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 30
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0.23
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
---- !u!114 &595820958 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-  m_PrefabInstance: {fileID: 595820957}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fac78c7afe9b4ac09776e3f74daf624e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateSwordsman
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0
@@ -860,79 +872,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &662199471
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 2346827681960232175, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: progressId
-      value: PrototypeAftDeck.PirateBrawler.01
-      objectReference: {fileID: 0}
-    - target: {fileID: 6879655561978777802, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_Name
-      value: PirateBrawler
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -0.6
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0.23
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
---- !u!114 &662199472 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-  m_PrefabInstance: {fileID: 662199471}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 772cb90d00be4faf99fd9f61e393c0a5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateBrawler
---- !u!1 &671293915
+--- !u!1 &722765645
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -940,8 +880,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 671293917}
-  - component: {fileID: 671293916}
+  - component: {fileID: 722765647}
+  - component: {fileID: 722765646}
   m_Layer: 0
   m_Name: Grupo de espadachines
   m_TagString: Untagged
@@ -949,43 +889,43 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &671293916
+--- !u!114 &722765646
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 671293915}
+  m_GameObject: {fileID: 722765645}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7ae6a2fbbeb4405ea500de303a879fe2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Enemies.SwordsmanEncounter
   members:
-  - {fileID: 1245226882}
-  - {fileID: 906892271}
+  - {fileID: 770709216}
+  - {fileID: 1287865133}
   maximumAttackers: 1
   attackInterval: 0.22
   desiredSeparation: 0.85
   approachDistance: 2.2
   activationRadius: 10
   westPursuitExtension: 0
---- !u!4 &671293917
+--- !u!4 &722765647
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 671293915}
+  m_GameObject: {fileID: 722765645}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.4, y: 0, z: 0}
+  m_LocalPosition: {x: 0.5, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &724022797
+--- !u!1001 &770709215
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -995,7 +935,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: progressId
-      value: PrototypeAftDeck.PirateSwordsman.03
+      value: PrototypeAftDeck.PirateSwordsman.01
       objectReference: {fileID: 0}
     - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_Name
@@ -1003,7 +943,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 7
+      value: -3
       objectReference: {fileID: 0}
     - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1046,10 +986,10 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
---- !u!114 &724022798 stripped
+--- !u!114 &770709216 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-  m_PrefabInstance: {fileID: 724022797}
+  m_PrefabInstance: {fileID: 770709215}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -1057,59 +997,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fac78c7afe9b4ac09776e3f74daf624e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateSwordsman
---- !u!1 &863508428
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 863508430}
-  - component: {fileID: 863508429}
-  m_Layer: 0
-  m_Name: Grupo de espadachines
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &863508429
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 863508428}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7ae6a2fbbeb4405ea500de303a879fe2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.SwordsmanEncounter
-  members:
-  - {fileID: 724022798}
-  - {fileID: 337072764}
-  maximumAttackers: 1
-  attackInterval: 0.22
-  desiredSeparation: 0.85
-  approachDistance: 2.2
-  activationRadius: 10
-  westPursuitExtension: 0
---- !u!4 &863508430
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 863508428}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 10.5, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &870645944
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1167,91 +1054,40 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e86892289f9940f48791d3e16695abe1, type: 3}
---- !u!1001 &885266857
-PrefabInstance:
+--- !u!1 &955472321
+GameObject:
   m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: progressId
-      value: PrototypeAftDeck.PirateGunner.02
-      objectReference: {fileID: 0}
-    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: combatZoneOffsets.x
-      value: -6.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: combatZoneOffsets.y
-      value: 6.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: requireInitialApproach
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6879655561978777802, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_Name
-      value: PirateGunner
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 17
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0.23
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
---- !u!114 &885266858 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-  m_PrefabInstance: {fileID: 885266857}
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a512c75679ea43af9b570e4997ea7d5c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateGunner
---- !u!1001 &906892270
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 955472322}
+  m_Layer: 0
+  m_Name: "Geometr\xEDa transitable"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &955472322
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 955472321}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 405887504}
+  - {fileID: 1803871941}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &968629167
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -1261,15 +1097,19 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: progressId
-      value: PrototypeAftDeck.PirateSwordsman.02
+      value: PrototypeAftDeck.PirateSwordsman.06
       objectReference: {fileID: 0}
     - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_Name
       value: PirateSwordsman
       objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 1
+      value: 29
       objectReference: {fileID: 0}
     - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1312,10 +1152,10 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
---- !u!114 &906892271 stripped
+--- !u!114 &968629168 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-  m_PrefabInstance: {fileID: 906892270}
+  m_PrefabInstance: {fileID: 968629167}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -1323,123 +1163,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fac78c7afe9b4ac09776e3f74daf624e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateSwordsman
---- !u!1 &955472321
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 955472322}
-  m_Layer: 0
-  m_Name: "Geometr\xEDa transitable"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &955472322
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 955472321}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 405887504}
-  - {fileID: 1803871941}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1003463711
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: progressId
-      value: PrototypeAftDeck.PirateGunner.01
-      objectReference: {fileID: 0}
-    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: combatZoneOffsets.x
-      value: -6.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: combatZoneOffsets.y
-      value: 6.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: requireInitialApproach
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6879655561978777802, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_Name
-      value: PirateGunner
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0.23
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
---- !u!114 &1003463712 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-  m_PrefabInstance: {fileID: 1003463711}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a512c75679ea43af9b570e4997ea7d5c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateGunner
 --- !u!1 &1060378023
 GameObject:
   m_ObjectHideFlags: 0
@@ -2436,224 +2159,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Enemies.DeckEnemyObjective
   members:
-  - {fileID: 1245226882}
-  - {fileID: 906892271}
-  - {fileID: 724022798}
-  - {fileID: 337072764}
-  - {fileID: 662199472}
-  - {fileID: 1252862042}
-  - {fileID: 1003463712}
-  - {fileID: 885266858}
-  - {fileID: 445434071}
-  - {fileID: 491789444}
-  - {fileID: 595820958}
-  - {fileID: 1913910631}
-  - {fileID: 1678946360}
-  stageSizes: 0800000005000000i
+  - {fileID: 770709216}
+  - {fileID: 1287865133}
+  - {fileID: 1527064105}
+  - {fileID: 1631254909}
+  - {fileID: 1266160773}
+  - {fileID: 502591030}
+  - {fileID: 368788320}
+  - {fileID: 1951494276}
+  - {fileID: 1751197286}
+  - {fileID: 968629168}
+  - {fileID: 377419425}
+  - {fileID: 416325534}
+  - {fileID: 1720956379}
+  - {fileID: 1390063243}
+  stageSizes: 0600000008000000i
   run: {fileID: 1060378045}
   waveId: prototype.aft-deck.gunner
   zoneId: prototype.aft-deck
-  reinforcementThreshold: {fileID: 1976345992}
-  reinforcementEncounter: {fileID: 1442882696}
---- !u!1001 &1245226881
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: progressId
-      value: PrototypeAftDeck.PirateSwordsman.01
-      objectReference: {fileID: 0}
-    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_Name
-      value: PirateSwordsman
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -3.8
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0.23
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
---- !u!114 &1245226882 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
-  m_PrefabInstance: {fileID: 1245226881}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fac78c7afe9b4ac09776e3f74daf624e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateSwordsman
---- !u!1001 &1252862041
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 2346827681960232175, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: progressId
-      value: PrototypeAftDeck.PirateBrawler.02
-      objectReference: {fileID: 0}
-    - target: {fileID: 6879655561978777802, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_Name
-      value: PirateBrawler
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 10
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0.23
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
---- !u!114 &1252862042 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
-  m_PrefabInstance: {fileID: 1252862041}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 772cb90d00be4faf99fd9f61e393c0a5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateBrawler
---- !u!1 &1442882695
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1442882697}
-  - component: {fileID: 1442882696}
-  m_Layer: 0
-  m_Name: Grupo de espadachines
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!114 &1442882696
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1442882695}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7ae6a2fbbeb4405ea500de303a879fe2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.SwordsmanEncounter
-  members:
-  - {fileID: 445434071}
-  - {fileID: 491789444}
-  - {fileID: 595820958}
-  maximumAttackers: 1
-  attackInterval: 0.22
-  desiredSeparation: 0.85
-  approachDistance: 2.2
-  activationRadius: 10
-  westPursuitExtension: 0
---- !u!4 &1442882697
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1442882695}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 28.066668, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1678946359
+  reinforcementThreshold: {fileID: 0}
+  reinforcementEncounter: {fileID: 1347601913}
+--- !u!1001 &1266160772
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -2663,7 +2189,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: progressId
-      value: PrototypeAftDeck.PirateGunner.04
+      value: PrototypeAftDeck.PirateGunner.01
       objectReference: {fileID: 0}
     - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: combatZoneOffsets.x
@@ -2681,13 +2207,9 @@ PrefabInstance:
       propertyPath: m_Name
       value: PirateGunner
       objectReference: {fileID: 0}
-    - target: {fileID: 6879655561978777802, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 31
+      value: 6.8
       objectReference: {fileID: 0}
     - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
       propertyPath: m_LocalPosition.y
@@ -2730,10 +2252,10 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
---- !u!114 &1678946360 stripped
+--- !u!114 &1266160773 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-  m_PrefabInstance: {fileID: 1678946359}
+  m_PrefabInstance: {fileID: 1266160772}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
@@ -2741,6 +2263,519 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a512c75679ea43af9b570e4997ea7d5c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateGunner
+--- !u!1001 &1287865132
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: progressId
+      value: PrototypeAftDeck.PirateSwordsman.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_Name
+      value: PirateSwordsman
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.23
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+--- !u!114 &1287865133 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+  m_PrefabInstance: {fileID: 1287865132}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fac78c7afe9b4ac09776e3f74daf624e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateSwordsman
+--- !u!1 &1347601912
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1347601914}
+  - component: {fileID: 1347601913}
+  m_Layer: 0
+  m_Name: Grupo de espadachines
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!114 &1347601913
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1347601912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ae6a2fbbeb4405ea500de303a879fe2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.SwordsmanEncounter
+  members:
+  - {fileID: 368788320}
+  - {fileID: 1951494276}
+  - {fileID: 1751197286}
+  - {fileID: 968629168}
+  - {fileID: 377419425}
+  - {fileID: 416325534}
+  maximumAttackers: 1
+  attackInterval: 0.22
+  desiredSeparation: 0.85
+  approachDistance: 2.2
+  activationRadius: 10
+  westPursuitExtension: 0
+--- !u!4 &1347601914
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1347601912}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 28.083334, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1390063242
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: progressId
+      value: PrototypeAftDeck.PirateGunner.03
+      objectReference: {fileID: 0}
+    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: combatZoneOffsets.x
+      value: -6.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: combatZoneOffsets.y
+      value: 6.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: requireInitialApproach
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_Name
+      value: PirateGunner
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 31.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.23
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+--- !u!114 &1390063243 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+  m_PrefabInstance: {fileID: 1390063242}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a512c75679ea43af9b570e4997ea7d5c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateGunner
+--- !u!1001 &1527064104
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2346827681960232175, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: progressId
+      value: PrototypeAftDeck.PirateBrawler.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_Name
+      value: PirateBrawler
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.23
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+--- !u!114 &1527064105 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+  m_PrefabInstance: {fileID: 1527064104}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 772cb90d00be4faf99fd9f61e393c0a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateBrawler
+--- !u!1001 &1631254908
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2346827681960232175, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: progressId
+      value: PrototypeAftDeck.PirateBrawler.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_Name
+      value: PirateBrawler
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.23
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+--- !u!114 &1631254909 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+  m_PrefabInstance: {fileID: 1631254908}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 772cb90d00be4faf99fd9f61e393c0a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateBrawler
+--- !u!1001 &1720956378
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2346827681960232175, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: progressId
+      value: PrototypeAftDeck.PirateBrawler.03
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_Name
+      value: PirateBrawler
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 28
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.23
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+--- !u!114 &1720956379 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: 33b42ed1bc8c41fe95e494cf84025b74, type: 3}
+  m_PrefabInstance: {fileID: 1720956378}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 772cb90d00be4faf99fd9f61e393c0a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateBrawler
+--- !u!1001 &1751197285
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: progressId
+      value: PrototypeAftDeck.PirateSwordsman.05
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_Name
+      value: PirateSwordsman
+      objectReference: {fileID: 0}
+    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 27.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.23
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+--- !u!114 &1751197286 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+  m_PrefabInstance: {fileID: 1751197285}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fac78c7afe9b4ac09776e3f74daf624e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateSwordsman
 --- !u!1 &1803871940
 GameObject:
   m_ObjectHideFlags: 0
@@ -2826,7 +2861,7 @@ PolygonCollider2D:
       - {x: 35.45, y: -0.48999995}
       - {x: 35.45, y: -1.2099999}
   m_UseDelaunayMesh: 1
---- !u!1001 &1913910630
+--- !u!1001 &1951494275
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -2834,67 +2869,55 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: progressId
-      value: PrototypeAftDeck.PirateGunner.03
+      value: PrototypeAftDeck.PirateSwordsman.04
       objectReference: {fileID: 0}
-    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: combatZoneOffsets.x
-      value: -6.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: combatZoneOffsets.y
-      value: 6.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-      propertyPath: requireInitialApproach
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6879655561978777802, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_Name
-      value: PirateGunner
+      value: PirateSwordsman
       objectReference: {fileID: 0}
-    - target: {fileID: 6879655561978777802, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 6879655561978777802, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 27.4
+      value: 25.7
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalPosition.y
       value: -0.23
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalPosition.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalRotation.w
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalRotation.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalRotation.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8379368646161791649, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
+    - target: {fileID: 8379368646161791649, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
@@ -2902,49 +2925,18 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
---- !u!114 &1913910631 stripped
+  m_SourcePrefab: {fileID: 100100000, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+--- !u!114 &1951494276 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: c02667cd59a6443ebfa8bb1266c115d2, type: 3}
-  m_PrefabInstance: {fileID: 1913910630}
+  m_CorrespondingSourceObject: {fileID: 2346827681960232175, guid: b51dbe4ddeae62340a40857e260cd22d, type: 3}
+  m_PrefabInstance: {fileID: 1951494275}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a512c75679ea43af9b570e4997ea7d5c, type: 3}
+  m_Script: {fileID: 11500000, guid: fac78c7afe9b4ac09776e3f74daf624e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateGunner
---- !u!1 &1976345991
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1976345992}
-  m_Layer: 0
-  m_Name: "Umbral de la \xFAltima oleada"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1976345992
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1976345991}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 23, y: -1.15, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_EditorClassIdentifier: Game.Runtime::Game.Enemies.PirateSwordsman
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2956,20 +2948,19 @@ SceneRoots:
   - {fileID: 284008001}
   - {fileID: 955472322}
   - {fileID: 870645944}
-  - {fileID: 1245226881}
-  - {fileID: 906892270}
-  - {fileID: 724022797}
-  - {fileID: 337072763}
-  - {fileID: 662199471}
-  - {fileID: 1252862041}
-  - {fileID: 1003463711}
-  - {fileID: 885266857}
-  - {fileID: 445434070}
-  - {fileID: 491789443}
-  - {fileID: 595820957}
-  - {fileID: 1913910630}
-  - {fileID: 1678946359}
-  - {fileID: 671293917}
-  - {fileID: 863508430}
-  - {fileID: 1442882697}
-  - {fileID: 1976345992}
+  - {fileID: 770709215}
+  - {fileID: 1287865132}
+  - {fileID: 368788319}
+  - {fileID: 1951494275}
+  - {fileID: 1751197285}
+  - {fileID: 968629167}
+  - {fileID: 377419424}
+  - {fileID: 416325533}
+  - {fileID: 1527064104}
+  - {fileID: 1631254908}
+  - {fileID: 1720956378}
+  - {fileID: 1266160772}
+  - {fileID: 502591029}
+  - {fileID: 1390063242}
+  - {fileID: 722765647}
+  - {fileID: 1347601914}

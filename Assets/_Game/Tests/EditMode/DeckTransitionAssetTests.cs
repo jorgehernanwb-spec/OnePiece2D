@@ -54,10 +54,10 @@ namespace Game.Tests.EditMode
             }
         }
 
-        [TestCase(StartDeck, 4, 2, 2)]
-        [TestCase(ForwardDeck, 4, 2, 2)]
+        [TestCase(StartDeck, 8, 0, 0)]
+        [TestCase(ForwardDeck, 6, 0, 2)]
         [TestCase(CargoDeck, 4, 2, 2)]
-        [TestCase(AftDeck, 7, 2, 4)]
+        [TestCase(AftDeck, 8, 3, 3)]
         public void RequiredEncounterContainsEveryPirateAndUsesDistinctIds(string path, int swords, int brawlers, int gunners)
         {
             var scene = EditorSceneManager.OpenPreviewScene(path);
@@ -80,10 +80,17 @@ namespace Game.Tests.EditMode
                     .Select(index => members.GetArrayElementAtIndex(index).objectReferenceValue), Is.EquivalentTo(pirates));
                 Assert.That(Enumerable.Range(0, stages.arraySize)
                     .Sum(index => stages.GetArrayElementAtIndex(index).intValue), Is.EqualTo(pirates.Length));
-                Assert.That(first, Is.EqualTo(8));
+                Assert.That(first, Is.EqualTo(path == AftDeck ? 6 : 8));
                 Assert.That(stages.arraySize, Is.EqualTo(path == AftDeck ? 2 : 1));
                 if (path == AftDeck)
-                    Assert.That(stages.GetArrayElementAtIndex(1).intValue, Is.EqualTo(5));
+                {
+                    Assert.That(stages.GetArrayElementAtIndex(1).intValue, Is.EqualTo(8));
+                    var opening = Enumerable.Range(0, first)
+                        .Select(index => members.GetArrayElementAtIndex(index).objectReferenceValue).ToArray();
+                    Assert.That(opening.OfType<PirateSwordsman>().Count(), Is.EqualTo(2));
+                    Assert.That(opening.OfType<PirateBrawler>().Count(), Is.EqualTo(2));
+                    Assert.That(opening.OfType<PirateGunner>().Count(), Is.EqualTo(2));
+                }
                 Assert.That(pirates.Count(pirate => pirate.gameObject.activeSelf), Is.EqualTo(first));
 
                 var player = roots.Select(root => root.GetComponent<PrototypeRun>()).Single(item => item != null);
@@ -166,7 +173,7 @@ namespace Game.Tests.EditMode
                 var exit = roots.Select(root => root.GetComponent<DeckExit>()).Single(value => value != null);
                 Assert.That(new SerializedObject(exit).FindProperty("destination").stringValue, Is.EqualTo(Arena));
                 var objective = new SerializedObject(exit.GetComponent<DeckEnemyObjective>());
-                Assert.That(objective.FindProperty("members").GetArrayElementAtIndex(6).objectReferenceValue, Is.TypeOf<PirateGunner>());
+                Assert.That(objective.FindProperty("members").GetArrayElementAtIndex(4).objectReferenceValue, Is.TypeOf<PirateGunner>());
             }
             finally
             {
@@ -182,6 +189,17 @@ namespace Game.Tests.EditMode
                 Assert.That(roots.Count(root => root.GetComponent<PrototypeRunHud>() != null), Is.EqualTo(1));
                 Assert.That(roots.Any(root => root.GetComponent<DeckExit>() != null), Is.False);
                 Assert.That(roots.Any(root => root.GetComponent<AlvidaCombatPreview>() != null), Is.False);
+                var boss = roots.Single(root => root.GetComponent<AlvidaBoss>() != null);
+                var player = roots.Single(root => root.GetComponent<PrototypeRun>() != null);
+                var floor = roots.Single(root => root.name == "Main deck").GetComponent<BoxCollider2D>();
+                var limits = player.GetComponent<PrototypeMovementBounds>().GetHorizontalLimits();
+                Assert.That(player.transform.position.x, Is.LessThan(0f));
+                Assert.That(boss.transform.position.x, Is.GreaterThan(0f));
+                Assert.That(boss.transform.position.x - player.transform.position.x, Is.GreaterThan(12f));
+                Assert.That(floor.bounds.min.x, Is.LessThan(limits.x));
+                Assert.That(floor.bounds.max.x, Is.GreaterThan(limits.y));
+                Assert.That(roots.Any(root => root.name == "Far deck"), Is.False);
+                Assert.That(roots.Count(root => root.GetComponent<FollowCamera2D>() != null), Is.EqualTo(1));
             }
             finally
             {

@@ -16,6 +16,9 @@ namespace Game.Enemies
         private static readonly int HitTime = Animator.StringToHash("HitTime");
         private static readonly int Defeated = Animator.StringToHash("Defeated");
         private const float HitDuration = 0.60f;
+        private static readonly int[] SweepFootRows = { 474, 474, 474, 474, 475, 475, 475, 475 };
+        private static readonly int[] SmashFootRows = { 471, 473, 472, 473, 482, 472, 471, 465 };
+        private static readonly float[] SmashCorrection = { 0.25f, 0.5f, 0.75f, 1f, 1f, 0.75f, 0.5f, 0.25f };
 
         [SerializeField] private bool alignCampaignSprites;
 
@@ -97,21 +100,34 @@ namespace Game.Enemies
             Sprite original = renderer.sprite;
             if (!alignedSprites.TryGetValue(original, out var aligned))
             {
-                // Keep authored silhouettes and timing. Adjust the common support line
-                // and the apparent scale of the unusually short hammer sequence.
+                // Rows are measured from the top of the source frames. Anchor their feet
+                // to the same support line and ease scale corrections at the clip seams.
                 Vector2 pivot = original.pivot;
                 float ppu = original.pixelsPerUnit;
-                if (original.name.StartsWith("Walk_", System.StringComparison.Ordinal))
-                    pivot.y -= 1f;
-                else if (original.name is "Sweep_01" or "Sweep_02" or "Sweep_03" or "Sweep_04")
-                    pivot.y -= 2f;
-                else if (original.name.StartsWith("Smash_", System.StringComparison.Ordinal))
+                string frame = original.name;
+                int split = frame.LastIndexOf('_');
+                if (split >= 0 && int.TryParse(frame[(split + 1)..], out int number) && number >= 1)
                 {
-                    ppu = 196f;
-                    pivot.x += 14f;
+                    int index = number - 1;
+                    switch (frame[..split])
+                    {
+                        case "Walk":
+                            pivot.y = original.rect.height - 1f - 474f;
+                            break;
+                        case "Sweep" when index < SweepFootRows.Length:
+                            pivot.y = original.rect.height - 1f - SweepFootRows[index];
+                            break;
+                        case "Smash" when index < SmashFootRows.Length:
+                            pivot.y = original.rect.height - 1f - SmashFootRows[index];
+                            ppu = Mathf.Lerp(ppu, 196f, SmashCorrection[index]);
+                            pivot.x += 14f * SmashCorrection[index];
+                            break;
+                        case "Impact":
+                            pivot.y = original.rect.height - 1f - 474f;
+                            pivot.x += number is 1 or 6 ? 4f : 12f;
+                            break;
+                    }
                 }
-                else if (original.name.StartsWith("Impact_", System.StringComparison.Ordinal))
-                    pivot.x += 12f;
 
                 if (pivot == original.pivot && Mathf.Approximately(ppu, original.pixelsPerUnit))
                 {
