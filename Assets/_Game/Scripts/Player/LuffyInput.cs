@@ -37,7 +37,8 @@ namespace Game.Player
 
         private void RequestJump(InputAction.CallbackContext context)
         {
-            jumpRequested = true;
+            if (!ShipMenus.IsPaused)
+                jumpRequested = true;
         }
     }
 }

@@ -3,6 +3,8 @@ using Game.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+using Game.Audio;
+
 namespace Game.Combat
 {
     public enum MeleeKind { Punch, Sword }
@@ -33,6 +35,7 @@ namespace Game.Combat
 
         public override CombatTeam Team => CombatTeam.Player;
         public float Stamina => meter.Value;
+        internal GuardMeter Guard => meter;
         public float MaximumStamina => meter.Maximum;
         public float Health { get; private set; }
         public float MaximumHealth => maximumHealth;
@@ -62,11 +65,16 @@ namespace Game.Combat
             guard = InputSystem.actions.FindAction("Player/Guard", throwIfNotFound: true);
             meter = new GuardMeter(maximumStamina);
             Health = maximumHealth;
+            if (TryGetComponent<PrototypeRun>(out var run) && run.TryRestoreDefense(out float health, out var state))
+            {
+                Health = health;
+                meter = state;
+            }
         }
 
         private void Update()
         {
-            if (IsAvailableForCombat)
+            if (!ShipMenus.IsPaused && IsAvailableForCombat)
                 meter.Tick(Time.timeAsDouble, Time.deltaTime, guard.IsPressed(), recoveryDelay, recoveryPerSecond);
         }
 
@@ -152,6 +160,7 @@ namespace Game.Combat
             LastImpact = impact;
             hitFeedbackUntil = Time.timeAsDouble + 0.16;
             Health = Mathf.Max(0f, Health - damage);
+            ShipAudio.Play(impact == DefenseImpact.Blocked ? ShipCue.Guard : ShipCue.Hurt, this);
             if (IsDefeated)
                 Defeated?.Invoke();
         }

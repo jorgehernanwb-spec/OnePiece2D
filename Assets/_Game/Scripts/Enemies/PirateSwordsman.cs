@@ -1,6 +1,8 @@
 ﻿using Game.Combat;
 using UnityEngine;
 
+using Game.Audio;
+
 namespace Game.Enemies
 {
     public enum SwordsmanState { Idle, Chase, Attack, Hit, Knockback, Knockdown, GetUp, Defeated, Jump }
@@ -261,6 +263,8 @@ namespace Game.Enemies
                 encounter?.Release(this);
 
             State = next;
+            if (next == SwordsmanState.Attack)
+                ShipAudio.Play(ShipCue.Sword, this);
             enteredAt = Time.timeAsDouble;
             stateDuration = duration;
             presentation.Play(next, next == SwordsmanState.Knockdown ? fallDuration : duration);

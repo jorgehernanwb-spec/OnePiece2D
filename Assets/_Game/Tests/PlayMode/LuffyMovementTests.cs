@@ -7,6 +7,10 @@ using Game.Npc;
 using Game.Player;
 using NUnit.Framework;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+using UnityEditor.SceneManagement;
+#endif
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
@@ -16,7 +20,7 @@ namespace Game.Tests.PlayMode
 {
     public class LuffyMovementTests
     {
-        private const string ScenePath = "Assets/_Game/Scenes/PrototypeMovement.unity";
+        private const string ScenePath = "Assets/_Game/Tests/PlayMode/Fixtures/MovementMechanics.unity";
         private Keyboard keyboard;
         private LuffyMotor motor;
         private Rigidbody2D body;
@@ -37,7 +41,15 @@ namespace Game.Tests.PlayMode
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode =
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-            yield return SceneManager.LoadSceneAsync(ScenePath);
+#if UNITY_EDITOR
+            SceneManager.sceneLoaded += ArrangeCombatFixtures;
+#endif
+#if UNITY_EDITOR
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            Assert.Ignore("Movement mechanics fixtures require the Unity Editor.");
+            yield break;
+#endif
             keyboard = InputSystem.AddDevice<Keyboard>();
             motor = Object.FindAnyObjectByType<LuffyMotor>();
             Assert.That(motor, Is.Not.Null);
@@ -51,6 +63,9 @@ namespace Game.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator ReleaseKeyboard()
         {
+#if UNITY_EDITOR
+            SceneManager.sceneLoaded -= ArrangeCombatFixtures;
+#endif
             if (keyboard != null)
                 InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInputBehavior;
@@ -58,6 +73,39 @@ namespace Game.Tests.PlayMode
             Application.runInBackground = previousRunInBackground;
             yield return null;
         }
+
+#if UNITY_EDITOR
+        private static void ArrangeCombatFixtures(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.path != ScenePath)
+                return;
+
+            // These component regressions retain the independent brawler and gunner
+            // fixtures. DeckTransitionTests exercises the sequential campaign objective.
+            Object.FindAnyObjectByType<DeckEnemyObjective>().enabled = false;
+            var brawler = SpawnFixture("PirateBrawler", new Vector2(28f, -.12f), "prototype.central-deck.brawler.01");
+            var gunner = SpawnFixture("PirateGunner", new Vector2(-7.8f, -.34f), "prototype.west-deck.gunner.01");
+            var gunnerSettings = new SerializedObject(gunner);
+            gunnerSettings.FindProperty("requireInitialApproach").boolValue = true;
+            gunnerSettings.ApplyModifiedPropertiesWithoutUndo();
+            var encounter = new SerializedObject(Object.FindAnyObjectByType<SwordsmanEncounter>());
+            var members = encounter.FindProperty("members");
+            members.arraySize = 5;
+            members.GetArrayElementAtIndex(3).objectReferenceValue = brawler;
+            members.GetArrayElementAtIndex(4).objectReferenceValue = gunner;
+            encounter.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static EncounterPirate SpawnFixture(string name, Vector2 position, string id)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Game/Prefabs/{name}.prefab");
+            var pirate = Object.Instantiate(prefab, position, Quaternion.identity).GetComponent<EncounterPirate>();
+            var state = new SerializedObject(pirate);
+            state.FindProperty("progressId").stringValue = id;
+            state.ApplyModifiedPropertiesWithoutUndo();
+            return pirate;
+        }
+#endif
 
         [UnityTest]
         public IEnumerator SwordsmanKeepsChasingPastCobyWithOrWithoutTheNpc()
@@ -490,6 +538,74 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.That(movement.TryBeginTraversal(new Vector2(26f, 6.5f), 22.5f, 2f), Is.False);
             Object.Destroy(low);
+        }
+
+        [UnityTest]
+        public IEnumerator CobyWalksShipStairsInBothDirectionsAfterStoppingAndReversing()
+        {
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            coby.enabled = false;
+            var movement = coby.GetComponent<ObserverMotor>();
+            var npc = coby.GetComponent<Rigidbody2D>();
+            // Ship stair profile relative to the lower deck, isolated from combat.
+            var deck = CobyTestSurface(new Vector2(25f, 5.5f), new Vector2(16f, 1f));
+            foreach (float sign in new[] { 1f, -1f })
+            {
+                var stairs = ShipStairs(sign);
+                npc.position = new Vector2(25f - sign * 4f, 6f);
+                Physics2D.SyncTransforms();
+                foreach (float offset in new[] { 1.2f, 0.6f, 2.8f, -1f })
+                {
+                    float goal = 25f + sign * offset;
+                    float multiplier = offset == 2.8f ? 1.25f : 1f;
+                    for (int i = 0; i < 120 && Mathf.Abs(goal - movement.Position.x) > 0.001f; i++)
+                    {
+                        Vector2 before = movement.Position;
+                        Assert.That(movement.TryStep(goal, multiplier), Is.True, $"Blocked at {before:F3}");
+                        yield return new WaitForFixedUpdate();
+                        Assert.That(Vector2.Distance(before, movement.Position), Is.LessThan(0.1f));
+                    }
+                    Assert.That(movement.Position.x, Is.EqualTo(goal).Within(0.001f));
+                    float height = Mathf.Clamp(0.03f + (offset - 0.42f) * 0.35f, 0f, 0.66f);
+                    Assert.That(movement.Position.y, Is.EqualTo(6f + height).Within(0.002f));
+                    yield return new WaitForFixedUpdate();
+                    Assert.That(movement.Position.x, Is.EqualTo(goal).Within(0.001f));
+                }
+                Object.Destroy(stairs);
+                yield return null;
+            }
+            Object.Destroy(deck);
+        }
+
+        [UnityTest]
+        public IEnumerator CobyResumesFollowingFromBlockedShipStairTakeoff()
+        {
+            var deck = CobyTestSurface(new Vector2(25f, 5.5f), new Vector2(16f, 1f));
+            var stairs = ShipStairs(1f);
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            var npc = coby.GetComponent<Rigidbody2D>();
+            // Reproduce x=30.08 and Luffy x=35.12 relative to the ramp origin x=29.82.
+            npc.position = new Vector2(25.26f, 6f);
+            body.position = new Vector2(30.30f, 6.66f + bodyCollider.bounds.extents.y - bodyCollider.offset.y);
+            Physics2D.SyncTransforms();
+            yield return Until(() => motor.IsGrounded && npc.position.y > 6.64f &&
+                coby.State == ObserverState.Idle, "Coby did not recover on the upper landing.");
+            Assert.That(body.position.x - npc.position.x, Is.EqualTo(2.5f).Within(0.025f));
+            Object.Destroy(stairs);
+            Object.Destroy(deck);
+        }
+
+        private static GameObject ShipStairs(float sign)
+        {
+            var stairs = new GameObject("Ship stairs");
+            stairs.transform.position = new Vector2(25f, 6f);
+            stairs.AddComponent<PolygonCollider2D>().points = new[]
+            {
+                new Vector2(0f, -0.06f), Vector2.zero, new Vector2(sign * 0.42f, 0.03f),
+                new Vector2(sign * 2.22f, 0.66f), new Vector2(sign * 5.63f, 0.66f),
+                new Vector2(sign * 5.63f, -0.06f)
+            };
+            return stairs;
         }
 
         private static GameObject CobyTestSurface(Vector2 center, Vector2 size)
@@ -1745,7 +1861,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator ThirdDefeatPlaysOneCinematicAndOnlyThenAllowsFullRestart()
         {
             var coby = Object.FindAnyObjectByType<CobyObserver>();
-            var cobySpawn = coby.GetComponent<ObserverMotor>().Position;
+
             var run = motor.GetComponent<PrototypeRun>();
             var defense = motor.GetComponent<LuffyDefense>();
             var cinematic = motor.GetComponent<LuffyGameOverSequence>();
@@ -1832,10 +1948,13 @@ namespace Game.Tests.PlayMode
             Assert.That(Quaternion.Angle(sprite.transform.localRotation, Quaternion.identity), Is.LessThan(0.1f));
             Assert.That(sprite.sprite.name, Does.StartWith("Luffy_DeathIdle_"));
 
+            // The mechanics fixture is excluded from the build. R must load the real campaign entry.
+            typeof(PrototypeRun).GetField("entry", System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.NonPublic).SetValue(run, "Assets/_Game/Scenes/PrototypeMovement.unity");
             Press(Key.R);
             yield return Until(() => run == null, "R did not recreate the scene.");
             var freshCoby = Object.FindObjectsByType<CobyObserver>(FindObjectsSortMode.None).Single();
-            Assert.That(freshCoby.GetComponent<ObserverMotor>().Position, Is.EqualTo(cobySpawn));
+            Assert.That(freshCoby.GetComponent<ObserverMotor>().Position.x, Is.LessThan(-8f));
             var freshRun = Object.FindAnyObjectByType<PrototypeRun>();
             var freshEnemy = PrimarySwordsman();
             Assert.That(freshRun.State.Lives, Is.EqualTo(3));
@@ -1843,19 +1962,13 @@ namespace Game.Tests.PlayMode
             Assert.That(freshRun.GetComponent<LuffyDefense>().Health, Is.EqualTo(100f));
             Assert.That(freshRun.GetComponent<LuffyDefense>().Stamina, Is.EqualTo(100f));
             Assert.That(freshEnemy.Health, Is.EqualTo(85f));
-            Assert.That(Object.FindObjectsByType<PirateBrawler>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
-            Assert.That(Brawler().Health, Is.EqualTo(320f));
-            var restoredGunner = Object.FindAnyObjectByType<PirateGunner>();
-            Assert.That(restoredGunner.ProgressId, Is.EqualTo(gunnerId));
-            Assert.That(restoredGunner.Health, Is.EqualTo(100f));
-            Assert.That(Object.FindObjectsByType<PirateGunner>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
-            yield return Until(() => freshRun.Progress.TryGetEnemy(brawlerId, out var brawlerRecord)
-                && brawlerRecord.State == EnemySpawnState.Spawned, "The restored brawler was not registered.");
+            Assert.That(Object.FindObjectsByType<PirateBrawler>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(Object.FindObjectsByType<PirateGunner>(FindObjectsSortMode.None), Is.Empty);
             yield return Until(() => freshRun.Progress.TryGetEnemy(enemyId, out var record)
                 && record.State == EnemySpawnState.Spawned, "Restored pirate was not registered.");
             Assert.That(freshRun.Progress.IsWaveComplete(PrototypeEncounterProgress.DeckWave), Is.False);
             Assert.That(freshRun.Progress.TryGetItem(PrototypeEncounterProgress.DeckDrop, out _), Is.False);
-            Assert.That(Swordsmen(), Has.Length.EqualTo(3));
+            Assert.That(Swordsmen(), Has.Length.EqualTo(8));
             Assert.That(Swordsmen().All(pirate => pirate.Health == 85f), Is.True);
         }
 

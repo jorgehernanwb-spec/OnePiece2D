@@ -1,6 +1,6 @@
 ﻿namespace Game
 {
-    public enum RunPhase { Playing, Respawning, FinalDefeat, GameOver, Restarting }
+    public enum RunPhase { Playing, Respawning, FinalDefeat, GameOver, Restarting, LevelComplete, VictoryRestarting }
 
     public sealed class RunState
     {
@@ -21,6 +21,8 @@
         public bool FinishRespawn() => ChangePhase(RunPhase.Respawning, RunPhase.Playing);
         public bool FinishFinalDefeat() => ChangePhase(RunPhase.FinalDefeat, RunPhase.GameOver);
         public bool BeginRestart() => ChangePhase(RunPhase.GameOver, RunPhase.Restarting);
+        internal bool CompleteLevel() => ChangePhase(RunPhase.Playing, RunPhase.LevelComplete);
+        internal bool BeginCompletedLevelRestart() => ChangePhase(RunPhase.LevelComplete, RunPhase.VictoryRestarting);
 
         private bool ChangePhase(RunPhase expected, RunPhase next)
         {

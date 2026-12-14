@@ -2,6 +2,8 @@ using Game.Combat;
 using Game.Player;
 using UnityEngine;
 
+using Game.Audio;
+
 namespace Game.Enemies
 {
     public enum BrawlerState
@@ -400,6 +402,8 @@ namespace Game.Enemies
 
             BrawlerState previous = State;
             State = next;
+            if (next is BrawlerState.AttackA or BrawlerState.AttackB)
+                ShipAudio.Play(ShipCue.Punch, this);
             enteredAt = Time.timeAsDouble;
             if (next == BrawlerState.Defeated)
             {

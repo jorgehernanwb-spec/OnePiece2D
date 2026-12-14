@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using Game.Combat;
 
 namespace Game
 {
@@ -37,6 +38,11 @@ namespace Game
         private readonly Dictionary<string, RunItemRecord> items = new();
         private readonly HashSet<string> zones = new();
         private readonly HashSet<string> waves = new();
+        private readonly HashSet<string> conversations = new();
+        private SpecialPowerState specialPowers;
+
+        public SpecialPowerState GetOrCreateSpecialPowers(SpecialPowerSettings settings) =>
+            specialPowers ??= new SpecialPowerState(settings);
 
         public bool DeclareEnemy(string id) => enemies.TryAdd(id, new EnemyRunRecord(EnemySpawnState.Pending, 0f));
 
@@ -65,6 +71,8 @@ namespace Game
         public bool CompleteWave(string id) => waves.Add(id);
         public bool IsZoneComplete(string id) => zones.Contains(id);
         public bool IsWaveComplete(string id) => waves.Contains(id);
+        internal void CompleteConversation(string id) => conversations.Add(id);
+        public bool IsConversationComplete(string id) => conversations.Contains(id);
 
         public bool RegisterItem(string id, Vector2 position, bool dropped) =>
             items.TryAdd(id, new RunItemRecord(position, dropped, false));

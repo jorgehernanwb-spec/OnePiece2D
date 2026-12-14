@@ -25,7 +25,13 @@ namespace Game.Combat
             kick.performed -= Kick;
         }
 
-        private void Punch(InputAction.CallbackContext context) => Pressed?.Invoke(AttackButton.Punch);
-        private void Kick(InputAction.CallbackContext context) => Pressed?.Invoke(AttackButton.Kick);
+        private void Punch(InputAction.CallbackContext context) => Send(AttackButton.Punch);
+        private void Kick(InputAction.CallbackContext context) => Send(AttackButton.Kick);
+
+        private void Send(AttackButton button)
+        {
+            if (!ShipMenus.IsPaused)
+                Pressed?.Invoke(button);
+        }
     }
 }

@@ -43,6 +43,13 @@ namespace Game.Player
         private HatSpritePresentation hatSprites;
         private ElasticAirKick elasticKick;
         private ElasticKickPresentation kickSprites;
+        private LuffyPistol pistol;
+        private LuffyPistolPresentation pistolSprites;
+        private LuffyGatlingGun gatling;
+        private LuffyGatlingPresentation gatlingSprites;
+        private LuffyBazooka bazooka;
+        private LuffyBazookaPresentation bazookaSprites;
+        private bool showingSpecial;
         private float hatClipLength;
         private float previousX;
 
@@ -58,6 +65,15 @@ namespace Game.Player
             hatSprites = GetComponent<HatSpritePresentation>();
             elasticKick = GetComponent<ElasticAirKick>();
             kickSprites = GetComponent<ElasticKickPresentation>();
+            pistolSprites = GetComponent<LuffyPistolPresentation>();
+            if (pistolSprites != null)
+                pistol = GetComponent<LuffyPistol>();
+            gatlingSprites = GetComponent<LuffyGatlingPresentation>();
+            if (gatlingSprites != null)
+                gatling = GetComponent<LuffyGatlingGun>();
+            bazookaSprites = GetComponent<LuffyBazookaPresentation>();
+            if (bazookaSprites != null)
+                bazooka = GetComponent<LuffyBazooka>();
             previousX = transform.position.x;
             if (combat != null)
             {
@@ -78,6 +94,12 @@ namespace Game.Player
                 respawn.Respawned += ResetPresentationAfterRespawn;
             if (combat != null)
                 combat.AttackStarted += ShowAttack;
+            if (pistol != null)
+                pistol.PhaseChanged += ShowPistolPhase;
+            if (gatling != null)
+                gatling.PhaseChanged += ShowGatlingPhase;
+            if (bazooka != null)
+                bazooka.PhaseChanged += ShowBazookaPhase;
         }
 
         private void OnDisable()
@@ -86,6 +108,13 @@ namespace Game.Player
                 respawn.Respawned -= ResetPresentationAfterRespawn;
             if (combat != null)
                 combat.AttackStarted -= ShowAttack;
+            if (pistol != null)
+                pistol.PhaseChanged -= ShowPistolPhase;
+            if (gatling != null)
+                gatling.PhaseChanged -= ShowGatlingPhase;
+            if (bazooka != null)
+                bazooka.PhaseChanged -= ShowBazookaPhase;
+            ClearSpecial();
             showingAttack = false;
             showingDefense = false;
             reflectionShown = 0;
@@ -137,6 +166,8 @@ namespace Game.Player
 
             animator.SetBool(HardLanding, impactPending);
             animator.SetFloat(LandSpeed, AuthoredImpactHold / Mathf.Max(0.01f, impactHoldDuration));
+            if (SpecialIsPlaying)
+                return;
             if (!UpdateDefense())
                 UpdateHat();
         }
@@ -170,7 +201,7 @@ namespace Game.Player
 
         private bool UpdateDefense()
         {
-            if (defense == null || (showingAttack && combat.IsAttacking))
+            if (defense == null || (showingAttack && combat.IsBasicAttacking))
                 return false;
 
             bool reflection = defense.IsRequested && defense.IsReflecting;
@@ -198,7 +229,7 @@ namespace Game.Player
 
         private void UpdateHat()
         {
-            if (showingAttack && combat.IsAttacking)
+            if (showingAttack && combat.IsBasicAttacking)
                 return;
 
             if (showingAttack)
@@ -245,6 +276,14 @@ namespace Game.Player
 
         private void LateUpdate()
         {
+            if (SpecialIsPlaying)
+            {
+                PresentSpecial();
+                previousX = transform.position.x;
+                return;
+            }
+
+            ClearSpecial();
             visual.flipX = (showingAttack ? combat.Facing : motor.FacingDirection) < 0;
             bool extending = showingAttack && elasticKick != null && elasticKick.IsExtended;
             if (!extending)
@@ -264,6 +303,66 @@ namespace Game.Player
             if (extending)
                 kickSprites?.Present(true);
             previousX = x;
+        }
+
+        private bool SpecialIsPlaying => (pistolSprites != null && pistolSprites.IsPlaying)
+            || (gatlingSprites != null && gatlingSprites.IsPlaying)
+            || (bazookaSprites != null && bazookaSprites.IsPlaying);
+
+        private void ShowPistolPhase(PistolPhase phase) =>
+            ShowSpecialPhase(phase == PistolPhase.Preparation, phase == PistolPhase.Recovery);
+
+        private void ShowGatlingPhase(GatlingPhase phase) =>
+            ShowSpecialPhase(phase == GatlingPhase.Preparation, phase == GatlingPhase.Recovery);
+
+        private void ShowBazookaPhase(BazookaPhase phase) =>
+            ShowSpecialPhase(phase == BazookaPhase.Preparation, phase == BazookaPhase.Recovery);
+
+        private void ShowSpecialPhase(bool preparing, bool recovering)
+        {
+            if (!SpecialIsPlaying)
+            {
+                ClearSpecial();
+                return;
+            }
+
+            if (preparing)
+            {
+                showingDefense = false;
+                hat?.NotifyAttack(Time.timeAsDouble);
+                ResumeLocomotion();
+            }
+            else if (recovering)
+                hat?.NotifyAttack(Time.timeAsDouble);
+            PresentSpecial();
+        }
+
+        private void PresentSpecial()
+        {
+            if (!showingSpecial)
+            {
+                kickSprites?.Present(false);
+                hatSprites?.Present(false, false, 0f, false, false, false);
+                visual.forceRenderingOff = true;
+                showingSpecial = true;
+            }
+            if (pistolSprites != null && pistolSprites.IsPlaying)
+                pistolSprites.Present(visual);
+            else if (gatlingSprites != null && gatlingSprites.IsPlaying)
+                gatlingSprites.Present(visual);
+            else
+                bazookaSprites.Present(visual);
+        }
+
+        private void ClearSpecial()
+        {
+            if (!showingSpecial)
+                return;
+            pistolSprites?.Clear();
+            gatlingSprites?.Clear();
+            bazookaSprites?.Clear();
+            visual.forceRenderingOff = false;
+            showingSpecial = false;
         }
     }
 }

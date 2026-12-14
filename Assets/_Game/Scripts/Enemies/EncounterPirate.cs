@@ -2,6 +2,8 @@ using System;
 using Game.Combat;
 using UnityEngine;
 
+using Game.Audio;
+
 namespace Game.Enemies
 {
     public abstract class EncounterPirate : DamageReceiver
@@ -68,6 +70,7 @@ namespace Game.Enemies
 
         protected void NotifyDefeatedOnGround()
         {
+            ShipAudio.Play(ShipCue.EnemyDown, this);
             var bounds = GetComponent<BoxCollider2D>().bounds;
             DefeatedOnGround?.Invoke(new Vector2(bounds.center.x, bounds.min.y));
         }

@@ -1,6 +1,8 @@
 ﻿using Game.Combat;
 using UnityEngine;
 
+using Game.Audio;
+
 namespace Game.Items
 {
     public sealed class RunPickup : MonoBehaviour
@@ -30,7 +32,10 @@ namespace Game.Items
         {
             var player = other.GetComponentInParent<LuffyDefense>();
             if (registered && player != null && !player.IsDefeated && run.Progress.CollectItem(itemId))
+            {
+                ShipAudio.Play(ShipCue.Pickup, this);
                 Destroy(gameObject);
+            }
         }
     }
 }

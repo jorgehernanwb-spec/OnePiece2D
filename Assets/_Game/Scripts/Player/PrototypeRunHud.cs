@@ -5,19 +5,23 @@ namespace Game.Player
 {
     public sealed class PrototypeRunHud : MonoBehaviour
     {
+        [SerializeField] private bool showTrainingControls = true;
+        [SerializeField] private string sectionLabel;
         private PrototypeRun run;
         private LuffyDefense player;
+        private LuffySpecialPowers powers;
 
         private void Awake()
         {
             run = GetComponent<PrototypeRun>();
             player = GetComponent<LuffyDefense>();
+            powers = GetComponent<LuffySpecialPowers>();
         }
 
         private void OnGUI()
         {
             const float width = 210f;
-            GUI.Box(new Rect(16f, 16f, width + 16f, 114f), "");
+            GUI.Box(new Rect(16f, 16f, width + 16f, powers == null ? 114f : 137f), "");
             string lives = new string('●', run.State.Lives) + new string('○', RunState.StartingLives - run.State.Lives);
             GUI.Label(new Rect(24f, 18f, width, 20f), $"Vidas   {lives}   {run.State.Lives}/{RunState.StartingLives}");
             GUI.Label(new Rect(24f, 39f, width, 20f),
@@ -42,7 +46,21 @@ namespace Game.Player
                 : player.IsInvulnerable ? "Protección temporal"
                 : $"Guardia: {(player.IsGuarding ? "activa" : "inactiva")} · {impact}";
             GUI.Label(new Rect(24f, 82f, width, 21f), status);
-            GUI.Label(new Rect(24f, 103f, width, 20f), "F6 Puño   F7 Espada   F8 Bala");
+            if (showTrainingControls)
+                GUI.Label(new Rect(24f, 103f, width, 20f), "F6 Puño   F7 Espada   F8 Bala");
+            else
+                GUI.Label(new Rect(24f, 103f, width, 20f), sectionLabel);
+            if (powers != null)
+            {
+                string next = powers.NextRequiredPower switch
+                {
+                    SpecialPower.Pistol => "L Pistol",
+                    SpecialPower.GatlingGun => "I Gatling",
+                    SpecialPower.Bazooka => "U Bazooka",
+                    _ => "L / I / U"
+                };
+                GUI.Label(new Rect(24f, 124f, width, 20f), $"PE {powers.Energy:0.#}/{powers.MaximumEnergy:0}  ·  {next}");
+            }
 
             if (run.State.Phase is RunPhase.GameOver or RunPhase.Restarting)
             {
