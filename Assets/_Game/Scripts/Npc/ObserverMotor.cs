@@ -51,21 +51,41 @@ namespace Game.Npc
                 return false;
 
             float direction = Mathf.Sign(nextX - feet.x);
-            if (!SupportedAt(feet) || !SupportedAt(new Vector2(nextX + hullSize.x * 0.5f * direction, feet.y)))
+            float halfWidth = hullSize.x * 0.5f;
+            if (!SupportedAt(feet) || !TryFloor(nextX, feet.y, out float nextY) ||
+                Mathf.Abs(nextY - feet.y) > distance * 0.4f + 0.001f ||
+                !TryFloor(nextX + halfWidth * direction, nextY, out float frontY))
                 return false;
 
             var filter = new ContactFilter2D { useTriggers = false };
             filter.SetLayerMask(terrain);
-            Vector2 size = hullSize - new Vector2(0f, 0.06f);
-            Vector2 center = feet + Vector2.up * (hullSize.y * 0.5f + 0.03f);
-            Physics2D.BoxCast(center, size, 0f, Vector2.right * direction, filter, hits, distance + 0.025f);
+            // Keep the uphill corner above the ramp, including when walking downhill.
+            Vector2 step = new(nextX - feet.x, nextY - feet.y);
+            TryFloor(feet.x - halfWidth * direction, feet.y, out float rearY);
+            float rise = Mathf.Max(frontY, rearY) - Mathf.Min(feet.y, nextY);
+            float clearance = 0.03f + Mathf.Clamp(rise, 0f, halfWidth * 0.4f);
+            Vector2 size = hullSize - Vector2.up * (2f * clearance);
+            Vector2 center = feet + Vector2.up * (hullSize.y * 0.5f + clearance);
+            Physics2D.BoxCast(center, size, 0f, step.normalized, filter, hits, step.magnitude + 0.025f);
             foreach (var hit in hits)
                 if (IsTerrain(hit.collider))
                     return false;
 
             Face(targetX);
-            body.MovePosition(new Vector2(nextX, feet.y));
+            body.MovePosition(new Vector2(nextX, nextY));
             return true;
+        }
+
+        private bool TryFloor(float x, float y, out float floor)
+        {
+            floor = float.NegativeInfinity;
+            var filter = new ContactFilter2D { useTriggers = false };
+            filter.SetLayerMask(terrain);
+            Physics2D.Raycast(new Vector2(x, y + 0.1f), Vector2.down, filter, hits, 0.2f);
+            foreach (var hit in hits)
+                if (hit.fraction > 0f && hit.normal.y >= 0.65f && IsTerrain(hit.collider))
+                    floor = Mathf.Max(floor, hit.point.y);
+            return !float.IsNegativeInfinity(floor);
         }
 
         private bool SupportedAt(Vector2 feet)

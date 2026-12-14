@@ -540,6 +540,74 @@ namespace Game.Tests.PlayMode
             Object.Destroy(low);
         }
 
+        [UnityTest]
+        public IEnumerator CobyWalksShipStairsInBothDirectionsAfterStoppingAndReversing()
+        {
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            coby.enabled = false;
+            var movement = coby.GetComponent<ObserverMotor>();
+            var npc = coby.GetComponent<Rigidbody2D>();
+            // Ship stair profile relative to the lower deck, isolated from combat.
+            var deck = CobyTestSurface(new Vector2(25f, 5.5f), new Vector2(16f, 1f));
+            foreach (float sign in new[] { 1f, -1f })
+            {
+                var stairs = ShipStairs(sign);
+                npc.position = new Vector2(25f - sign * 4f, 6f);
+                Physics2D.SyncTransforms();
+                foreach (float offset in new[] { 1.2f, 0.6f, 2.8f, -1f })
+                {
+                    float goal = 25f + sign * offset;
+                    float multiplier = offset == 2.8f ? 1.25f : 1f;
+                    for (int i = 0; i < 120 && Mathf.Abs(goal - movement.Position.x) > 0.001f; i++)
+                    {
+                        Vector2 before = movement.Position;
+                        Assert.That(movement.TryStep(goal, multiplier), Is.True, $"Blocked at {before:F3}");
+                        yield return new WaitForFixedUpdate();
+                        Assert.That(Vector2.Distance(before, movement.Position), Is.LessThan(0.1f));
+                    }
+                    Assert.That(movement.Position.x, Is.EqualTo(goal).Within(0.001f));
+                    float height = Mathf.Clamp(0.03f + (offset - 0.42f) * 0.35f, 0f, 0.66f);
+                    Assert.That(movement.Position.y, Is.EqualTo(6f + height).Within(0.002f));
+                    yield return new WaitForFixedUpdate();
+                    Assert.That(movement.Position.x, Is.EqualTo(goal).Within(0.001f));
+                }
+                Object.Destroy(stairs);
+                yield return null;
+            }
+            Object.Destroy(deck);
+        }
+
+        [UnityTest]
+        public IEnumerator CobyResumesFollowingFromBlockedShipStairTakeoff()
+        {
+            var deck = CobyTestSurface(new Vector2(25f, 5.5f), new Vector2(16f, 1f));
+            var stairs = ShipStairs(1f);
+            var coby = Object.FindAnyObjectByType<CobyObserver>();
+            var npc = coby.GetComponent<Rigidbody2D>();
+            // Reproduce x=30.08 and Luffy x=35.12 relative to the ramp origin x=29.82.
+            npc.position = new Vector2(25.26f, 6f);
+            body.position = new Vector2(30.30f, 6.66f + bodyCollider.bounds.extents.y - bodyCollider.offset.y);
+            Physics2D.SyncTransforms();
+            yield return Until(() => motor.IsGrounded && npc.position.y > 6.64f &&
+                coby.State == ObserverState.Idle, "Coby did not recover on the upper landing.");
+            Assert.That(body.position.x - npc.position.x, Is.EqualTo(2.5f).Within(0.025f));
+            Object.Destroy(stairs);
+            Object.Destroy(deck);
+        }
+
+        private static GameObject ShipStairs(float sign)
+        {
+            var stairs = new GameObject("Ship stairs");
+            stairs.transform.position = new Vector2(25f, 6f);
+            stairs.AddComponent<PolygonCollider2D>().points = new[]
+            {
+                new Vector2(0f, -0.06f), Vector2.zero, new Vector2(sign * 0.42f, 0.03f),
+                new Vector2(sign * 2.22f, 0.66f), new Vector2(sign * 5.63f, 0.66f),
+                new Vector2(sign * 5.63f, -0.06f)
+            };
+            return stairs;
+        }
+
         private static GameObject CobyTestSurface(Vector2 center, Vector2 size)
         {
             var platform = new GameObject("Coby traversal test surface");

@@ -1,5 +1,76 @@
 # LEVEL-012B — Reestructuración definitiva del barco
 
+## Resultados de la reanudación del 14 de diciembre de 2026
+
+Unity 6000.6.7f1 reconoció la licencia. Se mantuvo la base `21c65b7ef64af9806d962b732506011b7968da62` con las correcciones locales existentes. No se modificaron los scripts del proyecto durante la reanudación. Los resultados siguientes actualizan los pendientes del primer intento.
+
+| Validación | Resultado |
+| --- | --- |
+| [EditMode](../Logs/Stab/Retoma/EditMode.xml) | 164/164 |
+| [PlayMode sin gráficos](../Logs/Stab/Retoma/Headless.xml) | 176/176 |
+| [PlayMode Direct3D 11](../Logs/Stab/Retoma/D3D11.xml) | 176/176 |
+| [Coby](../Logs/Stab/Retoma/Coby.xml) | 19/19, incluidas ambas regresiones |
+| Bazooka sin gráficos | 10/10 procesos independientes, uno por ejecución, sin reintentos |
+| [Recorrido por teclado D3D11](../Logs/Stab/Retoma/victory-refined-adaptive-kite-retoma/Journey.xml) | 1/1 |
+| Sonda adicional de accesos | [Primer intento](../Logs/Stab/Retoma/Access.xml) 0/1. [Recorrido enlazado corregido](../Logs/Stab/Retoma/AccessLinked.xml) 1/1 |
+
+El [índice de resultados](../Logs/Stab/Retoma/resultados.csv) registra hora UTC, conteos y SHA-256 de cada XML. Los archivos Bazooka01 a Bazooka10 incluyen un XML y un log por arranque en [Retoma](../Logs/Stab/Retoma/). Cada proceso ejecutó únicamente `DisablingClosesBothPairsAndSceneReloadDiscardsTheLayers`. La corrección pasó en ambas suites completas. No se obtuvo una traza de la ejecución histórica que perdió la pose.
+
+El [recorrido completo](../Logs/Stab/Retoma/victory-refined-adaptive-kite-retoma/recorrido-teclado.txt) usó teclado desde Jugar, con paso de captura de 0,01 s y tiempo normal para el cierre. Se comprobaron cuatro transiciones, cinco conversaciones, 38 piratas, ambas fases de Alvida y su estado vulnerable a 1 HP. Tras fallar un Bazooka fuera de alcance, el remate produjo un único Defeated. Luffy terminó con 33,5 HP y una vida. El diálogo duró 3,20 s y Enter reinició la partida.
+
+En la sonda adicional se aislaron los accesos resolviendo los combates por prueba. El primer intento agotó 9 s antes de la primera rampa. Recorrer 39,25 unidades a 4 unidades/s requiere al menos 9,81 s. Se separaron aproximación y ascenso, se enlazaron las plantas y se actualizaron en la copia temporal las oleadas superiores a 6 y 8. Tras parar, retroceder y reanudar el ascenso, Coby alcanzó los tres descansos a Y −0,49 y recuperó la distancia de 2,5 en las cuatro salidas. El registro muestra rechazos del salto seguidos de ascenso a pie. [Posiciones de ambos personajes](../Logs/Stab/Retoma/AccessLinked/recorrido-teclado.txt)
+
+### Compilación de desarrollo Windows x64
+
+Unity terminó con código 0. Se verificaron la arquitectura AMD64 (PE 0x8664), los seis archivos level0 a level5 y las rutas de las seis escenas en globalgamemanagers. La copia de compilación coincidía con los 1.584 archivos versionados de Assets, Packages y ProjectSettings antes de agregar el método temporal de compilación. El recorrido se ejecutó en PlayMode. Queda pendiente la prueba manual del ejecutable.
+
+`C:\Proyectos\OnePiece2D\one piece\Builds\LEVEL-012B-Stab-DEV-20261214-135144\One Piece 2D.exe`
+
+[Verificación y SHA-256](../Logs/Stab/Retoma/windows-check.txt) · [Registro de compilación](../Logs/Stab/Retoma/Windows-build-final.log)
+
+## Primer intento de estabilización local del 14 de diciembre de 2026
+
+Rama `feature/alvida-boss`, base `21c65b7ef64af9806d962b732506011b7968da62`, Unity 6000.6.7f1. Esta revisión parte de [LEVEL-012A-Final](LEVEL-012A-Final.md), con 38 piratas y Alvida. Las cifras, pruebas y candidatas de las secciones históricas no validan estos cambios.
+
+### Seguimiento en escaleras
+
+El [registro enlazado](../Logs/LEVEL-012B/views-linked/recorrido-teclado.txt) muestra a Coby detenido en X 30,08 y 30,09, Y −1,15 en las plantas primera y cuarta. En [otra ejecución](../Logs/LEVEL-012B/views-delivery/recorrido-teclado.txt) alcanzó X 32,61 e Y −0,49. Las dos rampas derechas y la izquierda reflejada comparten un perfil que sube 0,03 en 0,42 unidades y luego 0,63 en 1,80.
+
+El paso horizontal mantenía Y constante. Si la comprobación del salto llegaba tarde, el borde delantero de la caja de 0,36 ya penetraba en la pendiente. Al reproducir las dos posiciones con el perfil actual, el terreno superó la base del barrido del salto en 0,017 y 0,0205 unidades. Adelantar el despegue cambia el resultado. Con el paso bloqueado y ambos personajes quietos, el observador reutilizaba el rechazo de la ruta. Es un diagnóstico geométrico pendiente de confirmación en Physics2D. [Cálculo](../Logs/Stab/model.txt)
+
+En `Assets/_Game/Scripts/Npc/ObserverMotor.cs`, el paso consulta el suelo bajo el siguiente centro y el borde delantero, limita la pendiente a 0,4 y adapta la parte inferior del barrido a la elevación de los extremos. Conserva el techo de la caja y usa MovePosition con el desplazamiento calculado. El cambio se aplica a las superficies transitables del motor. Conviene comprobar también obstáculos bajos y bordes. Se conservan la planificación de saltos, el miedo, la observación, los diálogos, las velocidades y las distancias de seguimiento.
+
+En `Assets/_Game/Tests/PlayMode/LuffyMovementTests.cs` se añadieron dos pruebas con el perfil del barco en una zona aislada. `CobyWalksShipStairsInBothDirectionsAfterStoppingAndReversing` comprueba las dos orientaciones, pausa, inversión, velocidad normal y recuperación, altura y desplazamiento por paso. `CobyResumesFollowingFromBlockedShipStairTakeoff` coloca a ambos personajes en la disposición registrada y exige que Coby llegue al descanso y recupere la separación de 2,5. La primera prueba controla el motor directamente. El recorrido por teclado sigue pendiente.
+
+### Bazooka
+
+El [fallo histórico](../Logs/LEVEL-012A-Final/tests-entrega/PlayMode.xml) ocurrió en `DisablingClosesBothPairsAndSceneReloadDiscardsTheLayers`. La fase avanza en FixedUpdate y LuffyAnimation presenta las capas en LateUpdate. La exposición 5 corresponde al segundo cuarto de una extensión de 80 ms. Un fotograma de 40 ms puede pasar de 4 a 6 y varias consultas de física pueden leer la misma presentación. La pose depende del progreso de la fase, sin transición del Animator. El modelo reproduce el salto de muestra. Falta una traza de la ejecución original para descartar otras causas.
+
+Solo cambió `Assets/_Game/Tests/PlayMode/LuffyBazookaTests.cs`. La prueba usa el paso de captura de 10 ms ya usado en la prueba de poses y restaurado por UnityTearDown. Comprueba la entrada en extensión y observa cada fotograma hasta la pose exacta 5, con el límite existente de nueve segundos. Saltarse la pose falla la prueba. Se mantienen las comprobaciones de desactivación, impactos, capas y recarga. No se alteró el combate ni el remate obligatorio contra Alvida.
+
+### Registro de esta revisión
+
+| Comprobación | Resultado |
+| --- | --- |
+| [Modelo de la rampa](../Logs/Stab/sweep.txt) | 800 tramos y 31 447 pasos simulados a 3,4 y 4,25 unidades/s. Margen mínimo muestreado de 0,02174. Sin Physics2D. |
+| Compilación independiente con Roslyn de Unity | Primer intento fallido por lista antigua de fuentes sin ShipMenus.cs. Tras enumerar los scripts actuales, compilación intermedia y [final](../Logs/Stab/compile-final.log) correctas de Game.Runtime y Game.Tests.PlayMode. 70 advertencias en la final. |
+| [Sonda de Bazooka a 10 fps](../Logs/Stab/slow.log) | Editor detenido con código 198 antes de recoger trazas. |
+| [EditMode](../Logs/Stab/EditMode.log), [PlayMode D3D11](../Logs/Stab/D3D11.log), [PlayMode sin gráficos](../Logs/Stab/Headless.log) | Tres arranques con código 198. Ninguna suite llegó a ejecutarse. |
+| [Coby](../Logs/Stab/Coby.log) y [Bazooka aislado](../Logs/Stab/Bazooka01.log) | Ambos arranques terminaron con 198. Cero de diez ejecuciones independientes completadas. |
+| Recorrido y Windows x64 | Pendientes. Sin ejecutable nuevo. |
+
+El Editor informó que no encontró una licencia válida en los seis arranques. Unity Hub tampoco se pudo iniciar desde la ruta habitual. Tras restablecer la licencia hay que ejecutar todas las validaciones sobre la versión final, guardar cada XML y registro por separado, incluidas las diez invocaciones independientes sin gráficos, y compilar únicamente si los resultados son satisfactorios.
+
+Se conservó la modificación local de `AlvidaCombatPreview.unity` con SHA-256 `58DB4C25606372C595FA8C3DB179FCA691B7E5B07C7C731FD61721BDD9C35C36`. La comprobación global de espacios detectó ocho líneas preexistentes en esa escena. Los archivos de esta revisión pasan git diff --check. No se editaron escenas, prefabs, distribución, estadísticas ni arena.
+
+### Validación manual pendiente
+
+1. Abrir ShipMainMenu, elegir Jugar y recorrer los cuatro interiores. Comprobar los cinco diálogos con F y los cuatro accesos con E.
+2. En cada rampa subir con A o D en tramos breves y luego de forma continua. Parar a mitad, retroceder, volver a subir y esperar arriba. Repetir dejando más de cuatro unidades de separación y tras un episodio de miedo. Verificar que Coby vuelve a seguir, alcanza el descanso cuando hay espacio y mantiene la separación sin saltos de posición. Revisar también el acceso plano de la segunda planta.
+3. Derrotar a los 38 piratas, comprobar ambas oleadas superiores y llegar a la arena. Pasar por ambas fases de Alvida, verificar que a 1 HP resiste otros ataques y un Bazooka fuera de alcance. Rematar con U dentro del alcance, comprobar el cierre y reiniciar con Enter.
+
+## Registro histórico de la reestructuración
+
 Unity 6000.6.7f1. Rama `feature/alvida-boss`. Base local `74ef27b2cedf8f2291c3c2c250131c2161e8d847`.
 
 ## Geometría del recorrido

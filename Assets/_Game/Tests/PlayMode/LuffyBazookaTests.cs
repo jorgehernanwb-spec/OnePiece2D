@@ -357,11 +357,18 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator DisablingClosesBothPairsAndSceneReloadDiscardsTheLayers()
         {
+            // Exposure 5 spans 20 ms in LateUpdate. Sample twice per pose even in batch mode.
+            Time.captureFramerate = 100;
             yield return PlayPistol();
             yield return PlayGatling();
             yield return Until(() => powers.Inspect(SpecialPower.Bazooka).Ready, "Bazooka was not ready.");
             Press(Key.U);
-            yield return Until(() => presentation.Exposure == 5, "Bazooka did not extend.");
+            yield return Until(() => bazooka.Phase == BazookaPhase.Extension, "Bazooka did not extend.");
+            double deadline = Time.timeAsDouble + 9d;
+            while (bazooka.Phase == BazookaPhase.Extension && presentation.Exposure < 5 &&
+                   Time.timeAsDouble < deadline)
+                yield return null;
+            Assert.That(presentation.Exposure, Is.EqualTo(5), "Skipped Bazooka extension pose.");
             int hits = target.HitCount;
             var oldBody = Renderer("Body");
             bazooka.enabled = false;
